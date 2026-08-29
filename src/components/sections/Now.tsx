@@ -24,7 +24,7 @@ export function Now() {
         >
           {/* Left rail: the standing facts. */}
           <motion.div variants={revealUp(reduce, 14)} className="lg:col-span-4">
-            <MonoLabel className="text-amber">Now</MonoLabel>
+            <MonoLabel as="h2" className="text-amber">02 · Now</MonoLabel>
             <dl className="mt-8 space-y-6">
               <div>
                 <dt className="font-mono text-label uppercase text-ash">Role</dt>

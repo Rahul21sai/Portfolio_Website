@@ -21,6 +21,13 @@ function ProjectRow({ project, i }: { project: Project; i: number }) {
   const reduce = useReducedMotion();
   const flip = i % 2 === 1;
 
+  // Prefer a live demo over source; null for internal/undeployed work.
+  const primaryLink = project.demo
+    ? { href: project.demo, label: 'Live demo' }
+    : project.repo
+      ? { href: project.repo, label: 'Source on GitHub' }
+      : null;
+
   return (
     <motion.article
       variants={staggerGroup(reduce)}
@@ -32,11 +39,28 @@ function ProjectRow({ project, i }: { project: Project; i: number }) {
         flip ? 'lg:pt-24' : ''
       }`}
     >
+      {/*
+       * The figure is the largest element in the row, so when the project has
+       * somewhere to go it must be clickable — previously it was inert with no
+       * link, no hover and no cursor affordance.
+       */}
       <motion.div
         variants={revealFrom(reduce, flip ? 'right' : 'left')}
         className={flip ? 'lg:col-span-6 lg:col-start-7' : 'lg:col-span-6'}
       >
-        <ProjectFigure project={project} />
+        {primaryLink ? (
+          <a
+            href={primaryLink.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`${project.title} — ${primaryLink.label}`}
+            className="group/fig block transition-opacity duration-element ease-expo-out hover:opacity-90"
+          >
+            <ProjectFigure project={project} />
+          </a>
+        ) : (
+          <ProjectFigure project={project} />
+        )}
       </motion.div>
 
       <div
@@ -62,7 +86,7 @@ function ProjectRow({ project, i }: { project: Project; i: number }) {
           {project.summary}
         </motion.p>
 
-        <motion.p variants={revealUp(reduce)} className="mt-4 max-w-measure text-sm leading-relaxed text-ash/80">
+        <motion.p variants={revealUp(reduce)} className="mt-4 max-w-measure text-sm leading-relaxed text-ash">
           {project.detail}
         </motion.p>
 
@@ -86,16 +110,16 @@ function ProjectRow({ project, i }: { project: Project; i: number }) {
 
         <motion.div
           variants={revealUp(reduce, 10)}
-          className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-3 font-mono text-label uppercase"
+          className="mt-6 flex flex-wrap items-center gap-x-7 gap-y-1 font-mono text-label uppercase"
         >
-          <span className="text-ash">{STATUS_COPY[project.status]}</span>
+          <span className="py-2.5 text-ash">{STATUS_COPY[project.status]}</span>
 
           {project.repo && (
             <a
               href={project.repo}
               target="_blank"
               rel="noopener noreferrer"
-              className="link-underline text-bone transition-colors duration-micro hover:text-amber"
+              className="link-underline py-2.5 text-bone transition-colors duration-micro hover:text-amber"
             >
               Source
             </a>
@@ -108,7 +132,7 @@ function ProjectRow({ project, i }: { project: Project; i: number }) {
               href={project.demo}
               target="_blank"
               rel="noopener noreferrer"
-              className="link-underline text-bone transition-colors duration-micro hover:text-amber"
+              className="link-underline py-2.5 text-bone transition-colors duration-micro hover:text-amber"
             >
               Live
             </a>
@@ -131,9 +155,9 @@ export function Work() {
           whileInView="visible"
           viewport={inView}
         >
-          <SectionHead index="02" title="Selected work" />
+          <SectionHead index="01" title="Selected work" />
           <p className="mt-8 max-w-measure-wide text-display-m font-medium text-bone">
-            Six things I built, and what each one actually does.
+            {projects.length} things I built, and what each one actually does.
           </p>
         </motion.div>
 

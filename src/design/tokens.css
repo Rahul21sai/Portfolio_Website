@@ -94,6 +94,25 @@
     border-radius: 2px;
   }
 
+  /*
+   * The 80px header is fixed, so anything the browser scrolls into view — an
+   * anchor target, or an element receiving focus on backward Tab — would land
+   * underneath it. That is WCAG 2.2 SC 2.4.11 Focus Not Obscured (Minimum).
+   */
+  main > section[id] {
+    scroll-margin-top: 5rem;
+  }
+
+  a,
+  button,
+  input,
+  textarea,
+  select,
+  summary,
+  [tabindex] {
+    scroll-margin-top: 6rem;
+  }
+
   /* Lenis — required for the smooth-scroll wrapper to behave. Previously absent. */
   html.lenis,
   html.lenis body {

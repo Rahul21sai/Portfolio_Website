@@ -21,7 +21,7 @@ export function Footer() {
               href={contact.github}
               target="_blank"
               rel="noopener noreferrer"
-              className="link-underline text-ash transition-colors duration-micro hover:text-bone"
+              className="link-underline py-2.5 text-ash transition-colors duration-micro hover:text-bone"
             >
               GitHub
             </a>
@@ -29,13 +29,13 @@ export function Footer() {
               href={contact.linkedin}
               target="_blank"
               rel="noopener noreferrer"
-              className="link-underline text-ash transition-colors duration-micro hover:text-bone"
+              className="link-underline py-2.5 text-ash transition-colors duration-micro hover:text-bone"
             >
               LinkedIn
             </a>
             <button
               onClick={scrollToTop}
-              className="link-underline text-ash transition-colors duration-micro hover:text-bone"
+              className="link-underline py-2.5 text-ash transition-colors duration-micro hover:text-bone"
             >
               Top ↑
             </button>

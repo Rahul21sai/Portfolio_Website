@@ -21,12 +21,14 @@ npm run preview   # serve the production build
 
 **There is no unit-test runner** — no Jest, no Vitest, no test files. Don't claim tests pass. The gate is `npm run build` + `npm run lint` + `npm run verify`.
 
-`npm run verify` (`scripts/verify.mjs`) drives a real Chrome/Edge via `playwright-core` — **44 checks**, and the only thing that catches the regressions this codebase keeps producing: horizontal overflow per breakpoint, the hero under the fixed navbar, a frozen or runaway WebGL scene, dead mobile navigation, a stuck scroll lock, unlabelled form fields, and Tailwind's `#e5e7eb` preflight border leaking through.
+`npm run verify` (`scripts/verify.mjs`) drives a real Chrome/Edge via `playwright-core` — **49 checks**, and the only thing that catches the regressions this codebase keeps producing: horizontal overflow per breakpoint, the hero under the fixed navbar, a frozen or runaway WebGL scene, dead mobile navigation, a stuck scroll lock, unlabelled form fields, and Tailwind's `#e5e7eb` preflight border leaking through.
 
 Two lessons baked into that file, both learned the hard way:
 
 - **Structural checks are not behavioural checks.** The suite passed 34/34 while every mobile nav link did nothing at all, because it never opened the menu or clicked a link. When you add a feature, add a check that *exercises* it.
 - **Count WebGL draw calls, don't diff screenshots.** Two captures of a provably static canvas still differ byte-wise, and two captures of a healthy animating one can match. `instrumentDrawCalls`/`drawRate` in `verify.mjs` are exact; pixel comparison was flaky in both directions.
+
+The suite computes real contrast ratios for every text node, so a colour regression fails the build. It exempts decorative text — anything inside `[aria-hidden="true"]` or with a transparent fill, such as the outlined numerals on the generated project covers.
 
 `tsconfig.json` is strict with `noUnusedLocals`/`noUnusedParameters`, so unused imports break the **build**, not just lint.
 
@@ -74,7 +76,7 @@ ink #08080A · raise #121215 · line 8% bone · bone #F4F1EA · ash #8A8681 · a
 ```
 
 - `amber` is an accent, not a colour — **at most one amber element per viewport**. No gradients on text, no glow shadows, no glassmorphism, no blurred colour blobs. Those were the tells that made the old build read as templated.
-- `ash` on `ink` is 5.6:1. Don't introduce a dimmer body colour; the old `#64748b` was 3.5:1 and failed WCAG AA.
+- `ash` on `ink` is 5.6:1. Don't introduce a dimmer body colour, and **don't apply an opacity modifier to it** — `text-ash/80` measured 3.88:1 and shipped on the densest copy on the page. The old `#64748b` was 3.5:1.
 - **Any colour used with a Tailwind utility must exist in the theme.** `border-border` and `shadow-glow-violet` were used across eight files while being defined nowhere, so they compiled to nothing and Tailwind's preflight `#e5e7eb` default rendered near-white borders on near-black.
 - **Component classes belong in `@layer components`** so utilities can override them. A bare `.separator { width: 100% }` sitting after `@tailwind utilities` beat `w-32` and rendered every section rule full-width.
 - Type is Geist Sans + Geist Mono, self-hosted latin variable subsets in `public/fonts/` (52KB). Don't add a Google Fonts `<link>`.
@@ -88,6 +90,8 @@ Two ordering rules, both of which were real bugs:
 
 - **Release the scroll lock synchronously before scrolling.** `Lenis.scrollTo()` is silently ignored while the instance is stopped. Calling `setOpen(false)` only queues a re-render, so the unlock in the effect cleanup runs *after* the click handler — which made every mobile nav link a no-op (measured `scrollY 0 → 0`). `Nav.tsx`'s `go()` calls `setScrollLocked(false)` explicitly first.
 - **Close the menu when the viewport grows past the breakpoint.** The overlay is `md:hidden`, so widening while open hid it but left `open` true, leaving the page scroll-locked with no visible control.
+
+Every section needs an `h1` or `h2` for an accessible name. `SectionHead` renders an `h2`; where a section opens on a `MonoLabel` instead, pass `as="h2"`. `Now` and `Capabilities` once had `h3`s nested under no `h2` at all.
 
 ## Motion
 

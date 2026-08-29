@@ -28,7 +28,6 @@ export interface Project {
   detail: string;
   /** Headline outcome, rendered as the card's metric. Null when there isn't an honest one. */
   outcome: { value: string; label: string } | null;
-  accolade: string | null;
   stack: string[];
   repo: string | null;
   demo: string | null;
@@ -49,7 +48,6 @@ export const projects: Project[] = [
     detail:
       'Built for Google PromptWars. Gemini handles intent extraction and itinerary synthesis; Google Places and Maps ground every suggestion in a real location; Firestore persists trips. Containerised and deployed on Cloud Run.',
     outcome: { value: '6th', label: 'Google PromptWars' },
-    accolade: '6th place · Google PromptWars',
     stack: ['React 19', 'TypeScript', 'Vite', 'Tailwind v4', 'Gemini API', 'Google Places', 'Firebase', 'Cloud Run'],
     repo: 'https://github.com/Rahul21sai/Prompt-Wars-Warmup',
     demo: null,
@@ -67,7 +65,6 @@ export const projects: Project[] = [
     detail:
       'Reviews diffs via GPT-4o-mini using in-context learning over accumulated maintainer corrections, distilling them into a generated TEAM_STYLE.md that grounds later reviews. Codex-powered follow-ups raise the fix as its own pull request.',
     outcome: { value: 'Top 1,000', label: 'OpenAI × Outskill' },
-    accolade: 'Top 1,000 · OpenAI × Outskill AI Builders Hackathon',
     stack: ['Python', 'Flask', 'GPT-4o-mini', 'PyGithub', 'SQLite'],
     repo: 'https://github.com/Rahul21sai/reviewmind',
     demo: 'https://reviewmind-cul5.onrender.com/',
@@ -85,8 +82,7 @@ export const projects: Project[] = [
       'Generates production AEM components — HTL templates and Java Sling Models — from a specification, then builds them without being asked.',
     detail:
       'An LLM pipeline (Groq, Claude and Gemini) emits component code against IBM.com’s AEM conventions. A standalone watcher service observes the XML definitions and triggers Maven builds on change, so a generated component compiles without a manual step.',
-    outcome: { value: '60%', label: 'less build time' },
-    accolade: 'Built at IBM · internal platform',
+    outcome: { value: '60%', label: 'less time per component' },
     stack: ['Java 11', 'OSGi', 'Apache Sling', 'HTL', 'Maven', 'Groq', 'Claude', 'Gemini'],
     repo: null,
     demo: null,
@@ -104,7 +100,6 @@ export const projects: Project[] = [
     detail:
       'Solo build: scraping pipeline across community sources, LLM auto-tagging for topic and seniority, a notification engine with digest email, PWA install and Google Calendar sync. Currently tracking 800+ events and running locally ahead of a deployed v1.',
     outcome: { value: '800+', label: 'events tracked' },
-    accolade: null,
     stack: ['Next.js', 'MongoDB', 'TypeScript', 'LLM tagging', 'PWA'],
     repo: null,
     demo: null,
@@ -122,7 +117,6 @@ export const projects: Project[] = [
     detail:
       'Combines pattern matching with Shannon entropy scoring to catch keys that regex misses, then refuses the push. Ships as a Git hook, a VS Code extension and a CLI with a remediation wizard.',
     outcome: null,
-    accolade: null,
     stack: ['Node.js', 'Shell', 'VS Code Extension API'],
     repo: null,
     demo: null,
@@ -140,7 +134,6 @@ export const projects: Project[] = [
     detail:
       'A local inference pipeline over LangChain and LlamaIndex, benchmarked across Llama-2, Mistral, Zephyr and Gemma to compare retrieval quality and latency on consumer hardware.',
     outcome: { value: '4', label: 'models benchmarked' },
-    accolade: null,
     stack: ['Python', 'LangChain', 'LlamaIndex', 'Llama-2', 'Mistral', 'Gemma'],
     repo: 'https://github.com/Rahul21sai/RAG',
     demo: null,

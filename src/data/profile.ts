@@ -20,7 +20,7 @@ export const identity = {
   statement: 'I build the tooling that builds IBM.com',
 
   lead:
-    'Application Developer on the IBM.com Adobe Experience Manager platform, where I ship LLM tooling that cut component build time by roughly 60%. Published AI researcher. Frequent hackathon competitor.',
+    'Application Developer on the IBM.com Adobe Experience Manager platform, where I ship LLM tooling that cut component development time by roughly 60%. Published AI researcher. Frequent hackathon competitor.',
 } as const;
 
 /**
@@ -29,7 +29,7 @@ export const identity = {
  * "Hackathon Wins: 2" counted placements that were not wins.
  */
 export const metrics = [
-  { value: '60%', label: 'Faster AEM component builds', detail: 'AI-powered AEM Orchestrator, IBM' },
+  { value: '60%', label: 'Less time per AEM component', detail: 'AI-powered AEM Orchestrator, IBM' },
   { value: '#62', label: 'of 1,983 · HackerRank Orchestrate', detail: 'August 2026 edition' },
   { value: '90.2%', label: 'FER2013 accuracy', detail: 'Best Paper Award, ICOECA 2024' },
   { value: '8.98', label: 'CGPA · B.Tech CSE (AI/ML)', detail: 'VIT-AP, class of 2025' },
@@ -123,10 +123,3 @@ export const contact = {
   formspree: 'https://formspree.io/f/xzdyynza',
 } as const;
 
-export const seo = {
-  title: 'Naga Sai Rahul Vudumula — Application Developer & AI Engineer',
-  description:
-    'Application Developer at IBM building enterprise AI on the IBM.com AEM platform. LLM tooling, Java, and published AI research.',
-  url: 'https://portfolio-website-rosy-nu.vercel.app',
-  ogImage: '/og.png',
-} as const;

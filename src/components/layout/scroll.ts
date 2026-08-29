@@ -14,16 +14,29 @@ export function registerLenis(next: Lenis | null) {
   instance = next;
 }
 
+/**
+ * The no-Lenis path is reached precisely when the user has asked for reduced
+ * motion, so it must not animate. Defaulting to `behavior: 'smooth'` made the
+ * reduced-motion path the *only* one with an animated scroll — exactly backwards.
+ */
+function fallbackBehavior(): ScrollBehavior {
+  const reduce =
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return reduce ? 'auto' : 'smooth';
+}
+
 export function scrollToSection(hash: string) {
   const target = document.querySelector(hash);
   if (!target) return;
   if (instance) instance.scrollTo(target as HTMLElement, { offset: -80 });
-  else target.scrollIntoView({ behavior: 'smooth' });
+  else target.scrollIntoView({ behavior: fallbackBehavior(), block: 'start' });
 }
 
 export function scrollToTop() {
   if (instance) instance.scrollTo(0);
-  else window.scrollTo({ top: 0, behavior: 'smooth' });
+  else window.scrollTo({ top: 0, behavior: fallbackBehavior() });
 }
 
 /** Locks the page while the mobile menu overlay is open. */

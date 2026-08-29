@@ -157,7 +157,7 @@ export function Nav() {
                 key={link.hash}
                 onClick={() => go(link.hash)}
                 aria-current={active === link.hash ? 'true' : undefined}
-                className={`font-mono text-label uppercase transition-colors duration-micro ${
+                className={`-my-2 py-2 font-mono text-label uppercase transition-colors duration-micro ${
                   active === link.hash ? 'text-amber' : 'text-ash hover:text-bone'
                 }`}
               >
@@ -182,7 +182,7 @@ export function Nav() {
             aria-expanded={open}
             aria-controls="mobile-menu"
             aria-label={open ? 'Close menu' : 'Open menu'}
-            className="font-mono text-label uppercase text-bone md:hidden"
+            className="-mr-3 px-3 py-3 font-mono text-label uppercase text-bone md:hidden"
           >
             {open ? 'Close' : 'Menu'}
           </button>
@@ -203,7 +203,7 @@ export function Nav() {
             transition={{ duration: reduce ? 0 : duration.element, ease: ease.quartIo }}
             className="fixed inset-0 z-[60] bg-ink md:hidden"
           >
-            <div className="shell flex h-full flex-col justify-center gap-2 py-24">
+            <div className="shell flex h-full flex-col justify-center gap-2 overflow-y-auto py-24">
               {LINKS.map((link) => (
                 <button
                   key={link.hash}

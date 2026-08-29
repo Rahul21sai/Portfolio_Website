@@ -279,6 +279,137 @@ async function drawRate(page, ms = 1200) {
   await page.close();
 }
 
+// --------------------------------------- contrast, headings, focus, targets
+{
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  await page.evaluate(async () => {
+    const step = window.innerHeight * 0.6;
+    for (let y = 0; y < document.body.scrollHeight; y += step) {
+      window.scrollTo(0, y);
+      await new Promise((r) => setTimeout(r, 220));
+    }
+    window.scrollTo(0, 0);
+  });
+  await page.waitForTimeout(1600);
+
+  // Every rendered text node must clear WCAG AA for its size. text-ash/80 was
+  // 3.88:1 and shipped on the densest copy on the page.
+  const contrast = await page.evaluate(() => {
+    const lum = (c) => {
+      const [r, g, b] = c.map((v) => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const parse = (s) => (s.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+    const flatten = (el) => {
+      // Walk up for the first opaque background.
+      let node = el;
+      while (node) {
+        const bg = getComputedStyle(node).backgroundColor;
+        const p = parse(bg);
+        const alpha = bg.startsWith('rgba') ? Number((bg.match(/[\d.]+/g) || [])[3] ?? 1) : 1;
+        if (p.length === 3 && alpha > 0.9) return p;
+        node = node.parentElement;
+      }
+      return [8, 8, 10];
+    };
+    const ratio = (a, b) => {
+      const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+      return (hi + 0.05) / (lo + 0.05);
+    };
+
+    const bad = [];
+    for (const el of document.querySelectorAll('p, li, dd, dt, span, a, label, h1, h2, h3')) {
+      const text = (el.textContent || '').trim();
+      if (!text || el.children.length > 0) continue;
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.1) continue;
+
+      // Decorative text is exempt from SC 1.4.3: the generated project covers set
+      // huge index numerals in transparent fill with a stroke, inside aria-hidden
+      // containers. They are picture, not copy.
+      if (el.closest('[aria-hidden="true"]')) continue;
+      const colorAlpha = cs.color.startsWith('rgba')
+        ? Number((cs.color.match(/[\d.]+/g) || [])[3] ?? 1)
+        : 1;
+      if (colorAlpha < 0.1) continue;
+      const size = parseFloat(cs.fontSize);
+      const weight = Number(cs.fontWeight) || 400;
+      const large = size >= 24 || (size >= 18.66 && weight >= 700);
+      const need = large ? 3 : 4.5;
+      const r = ratio(parse(cs.color), flatten(el));
+      if (r < need - 0.05) {
+        bad.push({ text: text.slice(0, 34), size: Math.round(size), ratio: r.toFixed(2), need });
+      }
+    }
+    return bad;
+  });
+
+  record(
+    'all text meets WCAG AA contrast',
+    contrast.length === 0,
+    contrast.length
+      ? contrast.slice(0, 3).map((c) => `"${c.text}" ${c.size}px ${c.ratio}:1 (needs ${c.need})`).join(' | ')
+      : 'every text node clears its threshold'
+  );
+
+  // Each section needs an accessible name; Now and Capabilities had h3s nested
+  // under no h2 at all.
+  const sections = await page.evaluate(() =>
+    [...document.querySelectorAll('main > section[id]')].map((s) => ({
+      id: s.id,
+      hasHeading: !!s.querySelector('h1, h2'),
+    }))
+  );
+  const unnamed = sections.filter((s) => !s.hasHeading).map((s) => s.id);
+  record('every section has an h1/h2', unnamed.length === 0, unnamed.join(', ') || 'all named');
+
+  // outline-none on the inputs suppressed the global amber focus ring.
+  await page.focus('#contact input');
+  const focusRing = await page.evaluate(() => {
+    const cs = getComputedStyle(document.activeElement);
+    return { width: cs.outlineWidth, style: cs.outlineStyle, tag: document.activeElement.tagName };
+  });
+  record(
+    'focused input shows a visible outline',
+    focusRing.style !== 'none' && parseFloat(focusRing.width) > 0,
+    `${focusRing.tag}: ${focusRing.width} ${focusRing.style}`
+  );
+
+  // Anchor targets and focusables must clear the fixed 80px header (SC 2.4.11).
+  const smAll = await page.evaluate(() => {
+    const secs = [...document.querySelectorAll('main > section[id]')].map(
+      (s) => parseFloat(getComputedStyle(s).scrollMarginTop) || 0
+    );
+    const link = document.querySelector('#work a');
+    return { minSection: Math.min(...secs), link: parseFloat(getComputedStyle(link).scrollMarginTop) || 0 };
+  });
+  record(
+    'anchor targets clear the fixed header',
+    smAll.minSection >= 64 && smAll.link >= 64,
+    `sections ${smAll.minSection}px, links ${smAll.link}px`
+  );
+
+  await page.close();
+}
+
+// Primary mobile controls need a real tap target.
+{
+  const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(600);
+  const box = await page.locator('[aria-controls="mobile-menu"]').boundingBox();
+  record(
+    'mobile menu toggle is a usable tap target',
+    !!box && box.height >= 36 && box.width >= 36,
+    box ? `${Math.round(box.width)}x${Math.round(box.height)}px` : 'not found'
+  );
+  await page.close();
+}
+
 // ------------------------------------------------------- no dead links in DOM
 {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });

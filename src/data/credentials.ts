@@ -13,7 +13,7 @@
 export interface Publication {
   kind: 'paper' | 'chapter';
   title: string;
-  venue: string;
+  venue: string | null;
   year: string;
   accolade: string | null;
   detail: string;
@@ -35,7 +35,7 @@ export const publications: Publication[] = [
   {
     kind: 'chapter',
     title: 'Unleashing Machine Wisdom: AI-Powered Tsunami Early Warning Systems',
-    venue: 'Book chapter',
+    venue: null,
     year: '2024',
     accolade: null,
     detail:

@@ -78,7 +78,7 @@ export function Contact() {
           viewport={inView}
         >
           <motion.div variants={revealUp(reduce, 12)}>
-            <MonoLabel className="text-amber">06 · Contact</MonoLabel>
+            <MonoLabel className="text-amber">05 · Contact</MonoLabel>
           </motion.div>
 
           <motion.h2
@@ -106,7 +106,7 @@ export function Contact() {
                       type={field.type}
                       autoComplete={field.autoComplete}
                       required
-                      className="mt-3 block w-full min-w-0 border-b border-line-strong bg-transparent pb-3 text-bone outline-none transition-colors duration-micro placeholder:text-ash/50 focus:border-amber"
+                      className="mt-3 block w-full min-w-0 border-b border-line-strong bg-transparent pb-3 text-bone transition-colors duration-micro placeholder:text-ash/50 focus:border-amber"
                     />
                   </div>
                 ))}
@@ -123,7 +123,7 @@ export function Contact() {
                     name="message"
                     rows={5}
                     required
-                    className="mt-3 block w-full min-w-0 resize-y border-b border-line-strong bg-transparent pb-3 text-bone outline-none transition-colors duration-micro focus:border-amber"
+                    className="mt-3 block w-full min-w-0 resize-y border-b border-line-strong bg-transparent pb-3 text-bone transition-colors duration-micro focus:border-amber"
                   />
                 </div>
 

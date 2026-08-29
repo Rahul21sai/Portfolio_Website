@@ -24,7 +24,7 @@ export function Recognition() {
           whileInView="visible"
           viewport={inView}
         >
-          <SectionHead index="05" title="Recognition" />
+          <SectionHead index="04" title="Recognition" />
         </motion.div>
 
         {/* Published work */}
@@ -72,7 +72,9 @@ export function Recognition() {
                       item.title
                     )}
                   </h3>
-                  <p className="mt-3 font-mono text-label uppercase text-ash">{item.venue}</p>
+                  {item.venue && (
+                    <p className="mt-3 font-mono text-label uppercase text-ash">{item.venue}</p>
+                  )}
                   <p className="mt-4 max-w-measure text-ash">{item.detail}</p>
                 </div>
               </motion.article>
