@@ -1,51 +1,44 @@
-import { ReactNode, useEffect, useRef } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import Lenis from '@studio-freight/lenis';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { registerLenis } from './scroll';
 
-gsap.registerPlugin(ScrollTrigger);
-
-interface SmoothScrollProps {
-  children: ReactNode;
-}
-
-export const SmoothScroll = ({ children }: SmoothScrollProps) => {
-  const lenisRef = useRef<Lenis | null>(null);
+/**
+ * Lenis smooth scroll on a plain rAF loop.
+ *
+ * GSAP is gone: it was pulled in solely to borrow `gsap.ticker`, and every
+ * ScrollTrigger animation it once drove is now Framer Motion. That removed a
+ * ~70KB dependency. The old cleanup also passed a freshly-allocated arrow
+ * function to `gsap.ticker.remove()`, so it never actually removed anything and
+ * leaked a callback on every StrictMode remount.
+ */
+export function SmoothScroll({ children }: { children: ReactNode }) {
+  const reduce = useReducedMotion();
 
   useEffect(() => {
-    // Initialize Lenis
+    // Honour the OS setting: native scrolling, no smoothing, no rAF loop at all.
+    if (reduce) return;
+
     const lenis = new Lenis({
-      duration: 1.2,
+      duration: 1.05,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      orientation: 'vertical',
-      gestureOrientation: 'vertical',
       smoothWheel: true,
-      wheelMultiplier: 1,
-      touchMultiplier: 2,
-      infinite: false,
+      touchMultiplier: 1.6,
     });
 
-    lenisRef.current = lenis;
+    registerLenis(lenis);
 
-    // Connect Lenis to GSAP ScrollTrigger
-    lenis.on('scroll', ScrollTrigger.update);
-
-    gsap.ticker.add((time) => {
-      lenis.raf(time * 1000);
+    let frame = requestAnimationFrame(function raf(time: number) {
+      lenis.raf(time);
+      frame = requestAnimationFrame(raf);
     });
 
-    gsap.ticker.lagSmoothing(0);
-
-    // Cleanup
     return () => {
+      cancelAnimationFrame(frame);
       lenis.destroy();
-      gsap.ticker.remove((time) => {
-        lenis.raf(time * 1000);
-      });
+      registerLenis(null);
     };
-  }, []);
+  }, [reduce]);
 
-  return <div>{children}</div>;
-};
-
-// Made with Bob
+  return <>{children}</>;
+}

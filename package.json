@@ -7,18 +7,16 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0"
+    "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
+    "verify": "node scripts/verify.mjs",
+    "capture": "node scripts/capture.mjs"
   },
   "dependencies": {
-    "@react-three/drei": "^9.92.0",
     "@react-three/fiber": "^8.15.0",
     "@studio-freight/lenis": "^1.0.42",
     "framer-motion": "^10.18.0",
-    "gsap": "^3.12.5",
-    "lucide-react": "^1.8.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "react-intersection-observer": "^9.5.3",
     "three": "^0.160.0"
   },
   "devDependencies": {
@@ -32,6 +30,7 @@
     "eslint": "^8.55.0",
     "eslint-plugin-react-hooks": "^4.6.0",
     "eslint-plugin-react-refresh": "^0.4.5",
+    "playwright-core": "^1.49.1",
     "postcss": "^8.4.32",
     "tailwindcss": "^3.4.0",
     "typescript": "^5.2.2",

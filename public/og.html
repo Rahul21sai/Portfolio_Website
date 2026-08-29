@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>OG image template — 1200x630</title>
+    <!--
+      Template for the Open Graph share image.
+
+      To produce public/og.png:
+        1. npm run dev
+        2. open http://localhost:5173/og.html
+        3. screenshot the 1200x630 card (DevTools device toolbar set to 1200x630
+           captures it exactly), save as public/og.png
+        4. add to index.html:
+             <meta property="og:image" content="/og.png" />
+             <meta property="og:image:width" content="1200" />
+             <meta property="og:image:height" content="630" />
+           and switch twitter:card to summary_large_image
+
+      Until then index.html ships og:title/description without an image, which
+      still renders a proper card rather than a bare URL.
+    -->
+    <style>
+      @font-face {
+        font-family: 'Geist';
+        src: url('/fonts/geist-sans-var.woff2') format('woff2-variations');
+        font-weight: 100 900;
+      }
+      @font-face {
+        font-family: 'Geist Mono';
+        src: url('/fonts/geist-mono-var.woff2') format('woff2-variations');
+        font-weight: 100 900;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        background: #17171a;
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+        font-family: 'Geist', system-ui, sans-serif;
+      }
+      .card {
+        width: 1200px;
+        height: 630px;
+        background: #08080a;
+        color: #f4f1ea;
+        padding: 80px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        position: relative;
+        overflow: hidden;
+      }
+      .grid {
+        position: absolute;
+        inset: 0;
+        opacity: 0.16;
+        background-image: linear-gradient(rgba(244, 241, 234, 0.14) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(244, 241, 234, 0.14) 1px, transparent 1px);
+        background-size: 48px 48px;
+      }
+      .eyebrow {
+        font-family: 'Geist Mono', monospace;
+        font-size: 20px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #e8a33d;
+        position: relative;
+      }
+      h1 {
+        font-size: 92px;
+        line-height: 0.98;
+        letter-spacing: -0.035em;
+        font-weight: 500;
+        max-width: 900px;
+        position: relative;
+      }
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        font-family: 'Geist Mono', monospace;
+        font-size: 20px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #8a8681;
+        position: relative;
+      }
+      .accent {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        height: 6px;
+        width: 34%;
+        background: #e8a33d;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="grid"></div>
+      <p class="eyebrow">Application Developer · IBM</p>
+      <h1>I build the tooling that builds IBM.com</h1>
+      <div class="foot">
+        <span>Naga Sai Rahul Vudumula</span>
+        <span>Bengaluru, India</span>
+      </div>
+      <div class="accent"></div>
+    </div>
+  </body>
+</html>

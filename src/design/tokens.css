@@ -1,0 +1,201 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---------------------------------------------------------------------------
+   Fonts — self-hosted latin variable subsets (52KB total).
+   Replaces three render-blocking Google Fonts families.
+   --------------------------------------------------------------------------- */
+@font-face {
+  font-family: 'Geist';
+  src: url('/fonts/geist-sans-var.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('/fonts/geist-mono-var.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@layer base {
+  :root {
+    --ink: #08080a;
+    --raise: #121215;
+    --bone: #f4f1ea;
+    --ash: #8a8681;
+    --amber: #e8a33d;
+    --line: rgb(244 241 234 / 0.08);
+
+    /* Motion — three curves, not one. Consumed by both CSS and motion.ts. */
+    --expo-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --quart-io: cubic-bezier(0.76, 0, 0.24, 1);
+    --quad-out: cubic-bezier(0.25, 1, 0.5, 1);
+    --d-micro: 180ms;
+    --d-element: 420ms;
+    --d-section: 720ms;
+    --d-signature: 1200ms;
+  }
+
+  /* No `scroll-behavior: smooth` here — it fights Lenis. Lenis owns scrolling. */
+  html {
+    -webkit-text-size-adjust: 100%;
+    scrollbar-gutter: stable;
+  }
+
+  body {
+    background-color: var(--ink);
+    color: var(--ash);
+    font-family: 'Geist', system-ui, sans-serif;
+    font-synthesis-weight: none;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+    /* The native cursor is never hidden. The old `cursor: none` left some
+       viewports with no visible cursor at all when CustomCursor didn't mount. */
+  }
+
+  /*
+   * Reveal animations translate elements horizontally from their resting
+   * position. On narrow viewports a full-width row translated 40px right extends
+   * past the viewport and creates real horizontal scroll until it animates in.
+   * `clip` contains that without creating a scroll container the way
+   * `overflow: hidden` would.
+   */
+  main > section {
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    color: var(--bone);
+    font-weight: 500;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: var(--amber);
+    color: var(--ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--amber);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  /* Lenis — required for the smooth-scroll wrapper to behave. Previously absent. */
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+
+  .lenis.lenis-stopped {
+    overflow: hidden;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--ink);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgb(244 241 234 / 0.14);
+    border: 3px solid var(--ink);
+    border-radius: 999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgb(244 241 234 / 0.24);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Component classes live in @layer components so Tailwind utilities always
+   win. The old `.separator { width: 100% }` sat after @tailwind utilities and
+   beat `w-32`, rendering every section rule at full container width.
+   --------------------------------------------------------------------------- */
+@layer components {
+  .shell {
+    width: 100%;
+    max-width: theme('maxWidth.shell');
+    margin-inline: auto;
+    padding-inline: theme('spacing.gutter');
+  }
+
+  .rule {
+    height: 1px;
+    background: var(--line);
+  }
+
+  /* Static print-like grain. The previous version animated (a visual cliché)
+     and its class had no matching CSS rule at all, so it was inert. */
+  .grain {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    opacity: 0.035;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .link-underline {
+    position: relative;
+    display: inline-block;
+  }
+
+  .link-underline::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: -2px;
+    width: 100%;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--d-element) var(--expo-out);
+  }
+
+  .link-underline:hover::after,
+  .link-underline:focus-visible::after {
+    transform: scaleX(1);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Reduced motion. `useReducedMotion` had zero consumers, so every JS-driven
+   animation ignored the OS setting (WCAG 2.3.3). This covers the CSS half;
+   motion.ts and the canvas cover the JS/WebGL half.
+   --------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .grain {
+    display: none;
+  }
+}

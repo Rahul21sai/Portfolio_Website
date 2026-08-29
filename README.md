@@ -1,80 +1,81 @@
-Welcome to my portfolio! This project showcases my skills, projects, and experiences as a web developer.
+# Portfolio — Naga Sai Rahul Vudumula
 
+Single-page portfolio for an Application Developer at IBM working on the IBM.com Adobe Experience Manager platform.
 
-![Screenshot 2023-10-25 022056](https://github.com/Rahul21sai/Portfolio_Website/assets/110412514/6f790da5-191e-48d1-a91f-9879806bae18)
+Editorial, typography-led, near-monochrome with one accent. One WebGL scene — an orchestration graph depicting the AEM Orchestrator's behaviour — rather than decorative canvases.
 
+**Live:** https://portfolio-website-rosy-nu.vercel.app
 
-![image](https://github.com/Rahul21sai/Portfolio_Website/assets/110412514/cf1aeeaa-6e8f-406b-8171-8cfaeaeb1474)
+## Stack
 
+Vite · React 18 · TypeScript · Tailwind CSS · Framer Motion · Lenis · React Three Fiber / three.js. Deployed on Vercel.
 
+Six runtime dependencies. No GSAP, no drei, no icon library — each was removed once nothing imported it.
 
-# Getting Started with Create React App
+## Commands
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+```bash
+npm install
+npm run dev       # dev server on http://localhost:5173
+npm run build     # tsc type-check, then vite build → dist/
+npm run preview   # serve the production build
+npm run lint      # eslint, --max-warnings 0
+```
 
-## Available Scripts
+There is no test runner configured. `npm run build` is the type-check; treat it and `npm run lint` as the gate.
 
-In the project directory, you can run:
+## Editing content
 
-### `npm start`
+All copy and facts live in three typed modules under `src/data/`. Section components read from them and rarely need touching.
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+| File | Holds |
+|---|---|
+| `profile.ts` | Identity, hero statement, metrics, current role, prior roles, capabilities, contact, SEO strings |
+| `work.ts` | Projects — summary, detail, outcome, stack, links, image slot |
+| `credentials.ts` | Publications, competition placements, certifications, education |
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+Two conventions worth keeping:
 
-### `npm test`
+- **`null` means "do not render".** `demo: null`, `repo: null`, `url: null` and `resume: null` all cause their control to be omitted rather than rendering a dead link. The previous build shipped a "Read Paper" button pointing at `#` and a live-demo link to a URL returning HTTP 500.
+- **Derive counts from data.** Don't hardcode "6+ tools" above a list of five.
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+## Adding the résumé
 
-### `npm run build`
+Drop a PDF at `public/resume.pdf`, then set `resume: '/resume.pdf'` in `src/data/profile.ts`. Download controls appear in the nav, the mobile menu and the contact section automatically.
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+## Adding the share image
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+`index.html` ships Open Graph and Twitter metadata without an image, so shared links render a card with title and description. To add the image, open `/og.html` in the dev server, screenshot the 1200×630 card to `public/og.png`, then add the `og:image` tags — instructions are in the comment at the top of that file.
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+## Project imagery
 
-### `npm run eject`
+`Project.image` is `null` for every entry, so `ProjectFigure` renders a generated cover: a technical grid, offset translucent panels and the project index in outlined mono, all deterministic from the slug. Drop a screenshot in `public/work/` and set `image` to its path to replace it — no layout changes needed.
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+## Design system
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+Tokens are defined once, in two places that must agree: Tailwind theme values in `tailwind.config.js` and CSS custom properties in `src/design/tokens.css`.
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+```
+ink    #08080A   page          bone   #F4F1EA   headings
+raise  #121215   surfaces      ash    #8A8681   body (5.6:1 on ink)
+line   8% bone   borders       amber  #E8A33D   accent, one per viewport
+```
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+Type is Geist Sans and Geist Mono, self-hosted as latin variable subsets in `public/fonts/` (52KB total).
 
-## Learn More
+Motion lives in `src/design/motion.ts` — three easing curves with distinct jobs, four durations, and variant factories that all take a `reduce` flag. **Every animation must honour `useReducedMotion`**; that hook previously existed with zero consumers, which was a WCAG 2.3.3 failure.
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+Component classes belong in `@layer components` in `tokens.css` so Tailwind utilities can override them. A bare `.separator { width: 100% }` once beat `w-32` and rendered every section rule at full container width.
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+## The WebGL scene
 
-### Code Splitting
+`src/components/canvas/OrchestrationGraph.tsx`, lazy-loaded so three.js stays out of the critical path.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+`frameloop` is `'always'` only while the canvas is in view and motion is allowed; otherwise it is `'demand'` with a single explicit `invalidate()` for one static frame. **Never set `frameloop="demand"` and animate from `useFrame` without calling `invalidate()`** — that combination froze all three of the previous scenes after roughly one frame.
 
-### Analyzing the Bundle Size
+Pointer parallax is lerped from a ref inside `useFrame`, never React state.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+## Docs
 
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+- `docs/superpowers/specs/2026-08-29-portfolio-redesign-design.md` — the design spec this rebuild followed
+- `docs/archive/` — superseded design-time documents, kept for history. They describe a stack that no longer matches the code.

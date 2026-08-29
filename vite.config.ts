@@ -1,23 +1,12 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
 
-// https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react()],
   build: {
-    chunkSizeWarningLimit: 1000, // Increase limit to 1000 kB to silence three.js warning
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          'three': ['three', '@react-three/fiber', '@react-three/drei'],
-          'animations': ['gsap', 'framer-motion'],
-        },
-      },
-    },
+    // three.js is code-split via the lazy import in Hero.tsx, so it lands in its
+    // own chunk automatically. No manualChunks needed, and listing drei here was
+    // stale once the dependency was removed.
+    chunkSizeWarningLimit: 1000,
   },
-  optimizeDeps: {
-    include: ['three', '@react-three/fiber', '@react-three/drei'],
-  },
-})
-
-// Made with Bob
+});
