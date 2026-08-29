@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { MonoLabel } from '../ui/MonoLabel';
 import { identity, metrics } from '../../data/profile';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { useIsBelowDesktop } from '../../hooks/useMediaQuery';
 import { revealDisplay, revealUp, staggerGroup, inView } from '../../design/motion';
 
 /**
@@ -19,26 +20,38 @@ const OrchestrationGraph = lazy(() =>
  *
  * The canvas bleeds past the right edge and sits behind the display type so the
  * two read as one composition, replacing the generic text-left / canvas-right
- * split. `pt-nav` clears the fixed header — the old hero started at y=0
- * underneath it on every phone.
+ * split. The top padding clears the 80px fixed header — the old hero started at
+ * y=0 underneath it on every phone.
  */
 export function Hero() {
   const reduce = useReducedMotion();
+  const belowDesktop = useIsBelowDesktop();
 
   return (
     <section
       id="hero"
-      className="relative flex min-h-viewport items-center overflow-hidden pb-24 pt-32 sm:pt-40"
+      className="relative flex min-h-viewport items-center overflow-hidden pb-20 pt-28 sm:pt-32"
     >
-      {/* Canvas: bleeds off the right edge, behind the type. */}
-      <div
-        className="pointer-events-none absolute inset-y-0 right-[-18%] hidden w-[78%] opacity-90 lg:block"
-        aria-hidden="true"
-      >
-        <Suspense fallback={null}>
-          <OrchestrationGraph />
-        </Suspense>
-      </div>
+      {/*
+       * Canvas: bleeds off the right edge, behind the type.
+       *
+       * Gated by UNMOUNTING, not by `hidden lg:block`. When a canvas container is
+       * display:none R3F measures it at 0x0, and its configure() call is guarded
+       * behind a non-zero size — so a frameloop prop change never reaches the
+       * store. A CSS-hidden canvas kept rendering at full rate forever (measured
+       * 180 draws/s into a display:none element, unstoppable even under
+       * prefers-reduced-motion). Unmounting also releases the WebGL context.
+       */}
+      {!belowDesktop && (
+        <div
+          className="pointer-events-none absolute inset-y-0 right-[-18%] w-[78%] opacity-90"
+          aria-hidden="true"
+        >
+          <Suspense fallback={null}>
+            <OrchestrationGraph />
+          </Suspense>
+        </div>
+      )}
 
       <div className="shell relative z-10">
         <motion.div
@@ -62,12 +75,12 @@ export function Hero() {
 
           <motion.p
             variants={revealUp(reduce)}
-            className="mt-10 max-w-measure text-body-l text-ash"
+            className="mt-8 max-w-measure text-body-l text-ash"
           >
             {identity.lead}
           </motion.p>
 
-          <motion.div variants={revealUp(reduce)} className="mt-12 flex flex-wrap gap-4">
+          <motion.div variants={revealUp(reduce)} className="mt-10 flex flex-wrap gap-4">
             <a
               href="#work"
               className="group inline-flex items-center gap-3 bg-bone px-7 py-4 font-mono text-label uppercase text-ink transition-colors duration-micro ease-quad-out hover:bg-amber"

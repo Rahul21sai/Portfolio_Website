@@ -21,7 +21,12 @@ npm run preview   # serve the production build
 
 **There is no unit-test runner** — no Jest, no Vitest, no test files. Don't claim tests pass. The gate is `npm run build` + `npm run lint` + `npm run verify`.
 
-`npm run verify` (`scripts/verify.mjs`) drives a real Chrome/Edge via `playwright-core` and is the only thing that catches the regressions this codebase historically shipped: horizontal overflow per breakpoint, the hero sitting under the fixed navbar, a frozen WebGL scene, unlabelled form fields, and Tailwind's `#e5e7eb` preflight border leaking through. Run it before claiming any visual or layout work is done.
+`npm run verify` (`scripts/verify.mjs`) drives a real Chrome/Edge via `playwright-core` — **44 checks**, and the only thing that catches the regressions this codebase keeps producing: horizontal overflow per breakpoint, the hero under the fixed navbar, a frozen or runaway WebGL scene, dead mobile navigation, a stuck scroll lock, unlabelled form fields, and Tailwind's `#e5e7eb` preflight border leaking through.
+
+Two lessons baked into that file, both learned the hard way:
+
+- **Structural checks are not behavioural checks.** The suite passed 34/34 while every mobile nav link did nothing at all, because it never opened the menu or clicked a link. When you add a feature, add a check that *exercises* it.
+- **Count WebGL draw calls, don't diff screenshots.** Two captures of a provably static canvas still differ byte-wise, and two captures of a healthy animating one can match. `instrumentDrawCalls`/`drawRate` in `verify.mjs` are exact; pixel comparison was flaky in both directions.
 
 `tsconfig.json` is strict with `noUnusedLocals`/`noUnusedParameters`, so unused imports break the **build**, not just lint.
 
@@ -75,6 +80,15 @@ ink #08080A · raise #121215 · line 8% bone · bone #F4F1EA · ash #8A8681 · a
 - Type is Geist Sans + Geist Mono, self-hosted latin variable subsets in `public/fonts/` (52KB). Don't add a Google Fonts `<link>`.
 - Two families only. Mono is for labels, metrics and metadata; sans does display and body.
 
+## Scrolling and the mobile menu
+
+Lenis owns scrolling; `src/components/layout/scroll.ts` holds the instance as a module singleton and exposes `scrollToSection`, `scrollToTop` and `setScrollLocked`. Under `prefers-reduced-motion` no Lenis is created at all and those helpers fall back to native behaviour.
+
+Two ordering rules, both of which were real bugs:
+
+- **Release the scroll lock synchronously before scrolling.** `Lenis.scrollTo()` is silently ignored while the instance is stopped. Calling `setOpen(false)` only queues a re-render, so the unlock in the effect cleanup runs *after* the click handler — which made every mobile nav link a no-op (measured `scrollY 0 → 0`). `Nav.tsx`'s `go()` calls `setScrollLocked(false)` explicitly first.
+- **Close the menu when the viewport grows past the breakpoint.** The overlay is `md:hidden`, so widening while open hid it but left `open` true, leaving the page scroll-locked with no visible control.
+
 ## Motion
 
 Everything goes through `src/design/motion.ts` — three easing curves with distinct jobs (`expoOut` entrances, `quartIo` state, `quadOut` micro), four durations, and variant factories that each take a `reduce` flag.
@@ -89,9 +103,11 @@ Reveal variants translate elements from their resting position, which can push a
 
 **Never set `frameloop="demand"` and animate from `useFrame` without calling `invalidate()`.** That combination froze all three of the previous scenes after roughly one frame — the "3D portfolio" was rendering stills, and `SkillsOrbit`'s ~30 labels all sat stacked at the canvas centre. Here `frameloop` is `'always'` only while in view and motion is allowed, otherwise `'demand'` with one explicit `invalidate()` for a single static frame.
 
+**Gate the canvas by unmounting it, never with CSS.** `Hero.tsx` renders it behind `{!belowDesktop && ...}`. A `display: none` container measures 0×0, and R3F guards its `configure()` call behind a non-zero size — so the `frameloop` prop change never reaches the store. A CSS-hidden canvas was measured still drawing **180 calls/sec into an invisible element, forever, and `prefers-reduced-motion` could not stop it**. Unmounting also releases the WebGL context.
+
 Other invariants: pointer parallax is lerped from a **ref** inside `useFrame`, never React state; no axis gets both a continuous delta and a lerp (they cancel); geometries and materials are disposed on unmount; `dpr={[1, 2]}`.
 
-There is exactly **one** `Canvas` in the app. It's desktop-only — `useIsBelowDesktop()` disables animation and the wrapper is `hidden lg:block`.
+There is exactly **one** `Canvas` in the app, and it is desktop-only.
 
 ## Project imagery
 
@@ -103,7 +119,11 @@ There is exactly **one** `Canvas` in the app. It's desktop-only — `useIsBelowD
 
 ## Deploy
 
-Vercel via `vercel.json`: framework `vite`, output `dist/`, SPA rewrite excluding `/assets` and `/fonts`, immutable cache headers on both, plus `nosniff`/`Referrer-Policy`/`X-Frame-Options`. `dist/` is gitignored — it used to be committed and went stale.
+Vercel via `vercel.json`: framework `vite`, output `dist/`, immutable cache headers on `/assets` and `/fonts`, plus `nosniff`/`Referrer-Policy`/`X-Frame-Options`. `dist/` is gitignored — it used to be committed and went stale.
+
+**There is deliberately no SPA rewrite.** Navigation is anchor-based, so the server only ever receives `/` — refreshes and deep links already work. Rewriting unknown paths to `index.html` would return HTTP 200 for typos and stale URLs, manufacturing soft 404s that search engines penalise. `public/404.html` handles unmatched paths instead.
+
+Keep `vercel.json` to schema-valid keys only — no `_comment` or other unknown top-level properties, which Vercel's validator rejects.
 
 ## Known gaps
 

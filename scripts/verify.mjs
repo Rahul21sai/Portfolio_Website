@@ -92,50 +92,61 @@ for (const vp of VIEWPORTS) {
   await page.close();
 }
 
-// ------------------------------------------------- WebGL actually animates
+/*
+ * ------------------------------------------------------------- WebGL frameloop
+ * Measured by counting WebGL draw calls, not by comparing screenshots.
+ *
+ * Pixel comparison is the wrong instrument in both directions: two captures of a
+ * provably static canvas (3 draw calls total, 0/sec steady state) still differ
+ * byte-wise, and two captures of a healthy animating canvas can come back
+ * identical. Draw counts are exact and deterministic.
+ */
+function instrumentDrawCalls(page) {
+  return page.addInitScript(() => {
+    window.__draws = 0;
+    const patch = (proto) => {
+      for (const m of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced']) {
+        if (!proto || !proto[m]) continue;
+        const original = proto[m];
+        proto[m] = function (...args) {
+          window.__draws += 1;
+          return original.apply(this, args);
+        };
+      }
+    };
+    patch(WebGLRenderingContext.prototype);
+    patch(window.WebGL2RenderingContext && WebGL2RenderingContext.prototype);
+  });
+}
+
+async function drawRate(page, ms = 1200) {
+  const before = await page.evaluate(() => window.__draws);
+  await page.waitForTimeout(ms);
+  return (await page.evaluate(() => window.__draws)) - before;
+}
+
 {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await instrumentDrawCalls(page);
   await page.goto(URL, { waitUntil: 'networkidle' });
   await page.waitForSelector('canvas', { timeout: 15000 });
-  await page.waitForTimeout(1500); // let the scene settle
+  await page.waitForTimeout(1500);
 
-  /*
-   * Sample several frames rather than two: an individual pair can come back
-   * byte-identical even on a healthy scene (slow software GL, or the compositor
-   * serving a cached frame), which made a 2-frame comparison flaky. A genuinely
-   * frozen scene yields zero differing pairs, so requiring at least one keeps the
-   * assertion meaningful.
-   */
-  const canvas = page.locator('canvas').first();
-  const frames = [];
-  for (let i = 0; i < 4; i += 1) {
-    frames.push(await canvas.screenshot());
-    if (i < 3) await page.waitForTimeout(800);
-  }
-  const changes = frames.slice(1).filter((f, i) => Buffer.compare(f, frames[i]) !== 0).length;
-  const a = frames[0];
+  const total = await page.evaluate(() => window.__draws);
+  record('WebGL scene draws geometry', total > 0, `${total} draw calls after load`);
 
+  const rate = await drawRate(page);
   record(
     'WebGL scene animates (frameloop fix)',
-    changes > 0,
-    changes > 0
-      ? `${changes}/3 consecutive frame pairs differ`
-      : 'all 4 frames identical — scene is frozen'
+    rate > 5,
+    `${rate} draw calls/1.2s — a frozen scene reports 0`
   );
 
-  /*
-   * Assert the canvas is drawing real geometry via screenshot weight rather than
-   * gl.readPixels: the context is created without preserveDrawingBuffer, so
-   * readPixels after a completed frame always reads empty and would fail even on
-   * a perfectly healthy scene.
-   *
-   * An empty transparent canvas of this size compresses to a couple of KB; a
-   * populated one is orders of magnitude larger.
-   */
+  const shot = await page.locator('canvas').first().screenshot();
   record(
-    'WebGL scene draws visible geometry',
-    a.length > 20_000,
-    `canvas screenshot ${(a.length / 1024).toFixed(0)}KB (blank would be ~1-2KB)`
+    'WebGL scene renders visible content',
+    shot.length > 20_000,
+    `canvas screenshot ${(shot.length / 1024).toFixed(0)}KB (blank would be ~1-2KB)`
   );
 
   await page.close();
@@ -147,25 +158,29 @@ for (const vp of VIEWPORTS) {
     viewport: { width: 1440, height: 900 },
     reducedMotion: 'reduce',
   });
+  await instrumentDrawCalls(page);
   await page.goto(URL, { waitUntil: 'networkidle' });
   await page.waitForSelector('canvas', { timeout: 15000 });
-  await page.waitForTimeout(1200);
+  await page.waitForTimeout(1800);
 
-  const canvas = page.locator('canvas').first();
-  const a = await canvas.screenshot();
-  await page.waitForTimeout(1000);
-  const b = await canvas.screenshot();
+  const total = await page.evaluate(() => window.__draws);
+  record(
+    'reduced motion still paints one static frame',
+    total > 0,
+    `${total} draw calls (a blank canvas would be 0)`
+  );
 
+  const rate = await drawRate(page, 1500);
   record(
     'prefers-reduced-motion holds the scene still',
-    Buffer.compare(a, b) === 0,
-    Buffer.compare(a, b) === 0 ? 'frames identical, as required' : 'scene still animating under reduce'
+    rate === 0,
+    `${rate} draw calls/1.5s after settling`
   );
 
-  const contentVisible = await page.evaluate(
-    () => (document.querySelector('h1')?.getBoundingClientRect().height ?? 0) > 0 &&
-          getComputedStyle(document.querySelector('h1')).opacity === '1'
-  );
+  const contentVisible = await page.evaluate(() => {
+    const h1 = document.querySelector('h1');
+    return !!h1 && h1.getBoundingClientRect().height > 0 && getComputedStyle(h1).opacity === '1';
+  });
   record('reduced motion still reveals content', contentVisible, 'h1 visible and opaque');
 
   await page.close();
@@ -227,10 +242,12 @@ for (const vp of VIEWPORTS) {
     const step = window.innerHeight * 0.6;
     for (let y = 0; y < document.body.scrollHeight; y += step) {
       window.scrollTo(0, y);
-      await new Promise((r) => setTimeout(r, 200));
+      await new Promise((r) => setTimeout(r, 260));
     }
   });
-  await page.waitForTimeout(900);
+  // Reveal transitions run 720ms; a 900ms settle caught late rows mid-fade and
+  // reported them as transparent about one run in three.
+  await page.waitForTimeout(2200);
 
   /*
    * Check the text that must be readable, not every element: several elements are
@@ -272,6 +289,116 @@ for (const vp of VIEWPORTS) {
       .filter((h) => h === '#' || h === '' || h === 'null' || h === 'undefined')
   );
   record('no placeholder href="#" links', bad.length === 0, bad.length ? bad.join(', ') : 'none');
+  await page.close();
+}
+
+/*
+ * ---------------------------------------------------------------- interaction
+ * These four exist because the suite was passing 34/34 while mobile navigation
+ * was completely dead. Structural checks that never open a menu, never click a
+ * link and never resize a live page cannot see behavioural regressions.
+ */
+
+// Mobile nav links must actually scroll. Lenis ignores scrollTo() while stopped,
+// so releasing the scroll lock has to happen before the scroll, not in the
+// effect cleanup that runs after the handler returns.
+{
+  const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(700);
+
+  await page.click('[aria-controls="mobile-menu"]');
+  await page.waitForTimeout(350);
+  const opened = await page.evaluate(
+    () => document.querySelector('[aria-controls="mobile-menu"]')?.getAttribute('aria-expanded') === 'true'
+  );
+  record('mobile menu opens', opened);
+
+  await page.click('#mobile-menu button:has-text("Recognition")');
+  await page.waitForTimeout(2400);
+  const y = await page.evaluate(() => window.scrollY);
+  record('mobile nav link scrolls the page', y > 200, `scrollY ${y}`);
+
+  await page.close();
+}
+
+// Widening past the mobile breakpoint while the menu is open must not leave the
+// page scroll-locked with no visible control to unlock it.
+{
+  const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(700);
+  await page.click('[aria-controls="mobile-menu"]');
+  await page.waitForTimeout(300);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForTimeout(800);
+
+  const state = await page.evaluate(() => ({
+    stopped: document.documentElement.classList.contains('lenis-stopped'),
+    overflow: document.documentElement.style.overflow,
+  }));
+  record(
+    'resizing past mobile releases the scroll lock',
+    !state.stopped && state.overflow !== 'hidden',
+    `lenis-stopped=${state.stopped} overflow="${state.overflow}"`
+  );
+
+  await page.close();
+}
+
+// The canvas must UNMOUNT below lg, not be CSS-hidden. A display:none canvas
+// measures 0x0, which makes R3F skip configure(), so a frameloop change never
+// reaches the store and the loop renders forever into an invisible element.
+{
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await instrumentDrawCalls(page);
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  await page.waitForSelector('canvas', { timeout: 15000 });
+  await page.waitForTimeout(1400);
+
+  const desktopRate = await drawRate(page);
+  record('canvas renders on desktop', desktopRate > 5, `${desktopRate} draw calls/1.2s`);
+
+  await page.setViewportSize({ width: 900, height: 900 });
+  await page.waitForTimeout(1200);
+  const belowRate = await drawRate(page);
+  const canvases = await page.evaluate(() => document.querySelectorAll('canvas').length);
+
+  record(
+    'canvas unmounts and stops rendering below lg',
+    belowRate < 5 && canvases === 0,
+    `${belowRate} draws/s, ${canvases} canvas elements`
+  );
+
+  await page.close();
+}
+
+// The hero must not consume the whole viewport on a common laptop.
+for (const vp of [
+  { name: '1280x720', width: 1280, height: 720 },
+  { name: '1366x768', width: 1366, height: 768 },
+  { name: '1440x900', width: 1440, height: 900 },
+]) {
+  const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+
+  const m = await page.evaluate(() => {
+    const cta = document.querySelector('#hero a[href="#work"]');
+    const h1 = document.querySelector('#hero h1');
+    return {
+      ctaBottom: cta ? Math.round(cta.getBoundingClientRect().bottom) : null,
+      fontSize: h1 ? Math.round(parseFloat(getComputedStyle(h1).fontSize)) : null,
+      vh: window.innerHeight,
+    };
+  });
+
+  record(
+    `hero CTA above the fold at ${vp.name}`,
+    m.ctaBottom !== null && m.ctaBottom <= m.vh,
+    `CTA bottom ${m.ctaBottom} / viewport ${m.vh}, h1 ${m.fontSize}px`
+  );
+
   await page.close();
 }
 

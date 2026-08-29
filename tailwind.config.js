@@ -21,7 +21,9 @@ export default {
         mono: ['Geist Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       fontSize: {
-        'display-xl': ['clamp(3.5rem, 11vw, 10rem)', { lineHeight: '0.92', letterSpacing: '-0.04em' }],
+        // 11vw put the hero headline at ~150px on a 1366px laptop, filling the
+        // viewport on its own and pushing the lead and both CTAs below the fold.
+        'display-xl': ['clamp(2.75rem, 7.4vw, 7.5rem)', { lineHeight: '0.94', letterSpacing: '-0.035em' }],
         'display-l': ['clamp(2.5rem, 6vw, 5rem)', { lineHeight: '1', letterSpacing: '-0.03em' }],
         'display-m': ['clamp(1.75rem, 3vw, 2.75rem)', { lineHeight: '1.1', letterSpacing: '-0.02em' }],
         'body-l': ['1.125rem', { lineHeight: '1.6' }],

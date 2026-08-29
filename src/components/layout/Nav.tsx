@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { identity, contact } from '../../data/profile';
 import { scrollToSection, setScrollLocked } from './scroll';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { ease, duration } from '../../design/motion';
 
 /** Every section is reachable. The old nav silently omitted Publications. */
@@ -16,11 +17,21 @@ const LINKS = [
 
 export function Nav() {
   const reduce = useReducedMotion();
+  const isMobileViewport = useMediaQuery('(max-width: 767px)');
   const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState<string>('');
   const [open, setOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
+
+  /*
+   * Close the menu when the viewport grows past the mobile breakpoint. The panel
+   * is md:hidden, so widening while it is open hid the overlay but left `open`
+   * true — leaving the page scroll-locked with no visible control to unlock it.
+   */
+  useEffect(() => {
+    if (!isMobileViewport) setOpen(false);
+  }, [isMobileViewport]);
 
   // rAF-throttled. The old handler ran getBoundingClientRect() on five elements
   // for every scroll event, thrashing layout.
@@ -99,8 +110,18 @@ export function Nav() {
     };
   }, [open, close]);
 
+  /*
+   * Release the scroll lock synchronously BEFORE scrolling.
+   *
+   * setOpen(false) only queues a re-render, so the effect cleanup that unlocks
+   * runs after this handler returns — and Lenis silently ignores scrollTo() while
+   * stopped. The result was that every mobile nav link did nothing at all:
+   * measured scrollY 0 -> 0. The later setScrollLocked(false) from the effect is
+   * idempotent, so calling it here is safe.
+   */
   const go = (hash: string) => {
     setOpen(false);
+    setScrollLocked(false);
     scrollToSection(hash);
   };
 
