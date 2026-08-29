@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Not found — Naga Sai Rahul Vudumula</title>
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#08080A" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <!--
+      Static 404. Vercel serves this for unmatched paths in the output directory.
+      There is deliberately no SPA rewrite in vercel.json — navigation is
+      anchor-based, so rewriting unknown paths to index.html would only manufacture
+      soft 404s that return HTTP 200.
+    -->
+    <style>
+      @font-face {
+        font-family: 'Geist';
+        src: url('/fonts/geist-sans-var.woff2') format('woff2-variations');
+        font-weight: 100 900;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'Geist Mono';
+        src: url('/fonts/geist-mono-var.woff2') format('woff2-variations');
+        font-weight: 100 900;
+        font-display: swap;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        min-height: 100svh;
+        background: #08080a;
+        color: #8a8681;
+        font-family: 'Geist', system-ui, sans-serif;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: clamp(1.25rem, 4vw, 4rem);
+        -webkit-font-smoothing: antialiased;
+      }
+      .wrap {
+        width: 100%;
+        max-width: 84rem;
+        margin-inline: auto;
+      }
+      .label {
+        font-family: 'Geist Mono', monospace;
+        font-size: 0.75rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #e8a33d;
+      }
+      h1 {
+        margin-top: 2rem;
+        font-size: clamp(2.5rem, 6vw, 5rem);
+        line-height: 1;
+        letter-spacing: -0.03em;
+        font-weight: 500;
+        color: #f4f1ea;
+        max-width: 40rem;
+      }
+      p {
+        margin-top: 2rem;
+        max-width: 34rem;
+        font-size: 1.125rem;
+        line-height: 1.6;
+      }
+      nav {
+        margin-top: 3.5rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+      }
+      a.primary,
+      a.ghost {
+        font-family: 'Geist Mono', monospace;
+        font-size: 0.75rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        text-decoration: none;
+        padding: 1rem 1.75rem;
+        transition: background-color 180ms cubic-bezier(0.25, 1, 0.5, 1),
+          border-color 180ms cubic-bezier(0.25, 1, 0.5, 1), color 180ms cubic-bezier(0.25, 1, 0.5, 1);
+      }
+      a.primary {
+        background: #f4f1ea;
+        color: #08080a;
+      }
+      a.primary:hover {
+        background: #e8a33d;
+      }
+      a.ghost {
+        border: 1px solid rgb(244 241 234 / 0.16);
+        color: #f4f1ea;
+      }
+      a.ghost:hover {
+        border-color: #e8a33d;
+        color: #e8a33d;
+      }
+      :focus-visible {
+        outline: 2px solid #e8a33d;
+        outline-offset: 3px;
+      }
+      .foot {
+        margin-top: 4rem;
+        padding-top: 1.5rem;
+        border-top: 1px solid rgb(244 241 234 / 0.08);
+        font-family: 'Geist Mono', monospace;
+        font-size: 0.75rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <p class="label">Error 404</p>
+      <h1>This page doesn’t exist.</h1>
+      <p>
+        The link may be out of date, or the address mistyped. Everything on this site lives on
+        one page.
+      </p>
+      <nav>
+        <a class="primary" href="/">Back to start</a>
+        <a class="ghost" href="/#work">Selected work</a>
+        <a class="ghost" href="/#contact">Contact</a>
+      </nav>
+      <p class="foot">Naga Sai Rahul Vudumula · Bengaluru, India</p>
+    </main>
+  </body>
+</html>

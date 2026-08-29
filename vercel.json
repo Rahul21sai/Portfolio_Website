@@ -3,7 +3,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "installCommand": "npm install",
-  "rewrites": [{ "source": "/((?!assets/|fonts/).*)", "destination": "/index.html" }],
+  "_comment": "No SPA rewrite on purpose. Navigation is anchor-based, so the server only ever receives '/' — refreshes and deep links already work. Rewriting every unknown path to index.html would turn typos and stale URLs into soft 404s that return HTTP 200, which search engines penalise. Unknown paths should 404.",
   "headers": [
     {
       "source": "/assets/(.*)",

@@ -145,6 +145,22 @@
     background: var(--line);
   }
 
+  /*
+   * Viewport-height with an explicit fallback. `svh` is Safari 15.4+; older
+   * Safari drops the declaration entirely, which would leave the hero with no
+   * minimum height at all. Relying on Tailwind emitting min-h-screen and
+   * min-h-svh in a particular order is not something to depend on.
+   */
+  .min-h-viewport {
+    min-height: 100vh;
+  }
+
+  @supports (height: 100svh) {
+    .min-h-viewport {
+      min-height: 100svh;
+    }
+  }
+
   /* Static print-like grain. The previous version animated (a visual cliché)
      and its class had no matching CSS rule at all, so it was inert. */
   .grain {

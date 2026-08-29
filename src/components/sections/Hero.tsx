@@ -28,7 +28,7 @@ export function Hero() {
   return (
     <section
       id="hero"
-      className="relative flex min-h-svh items-center overflow-hidden pb-24 pt-32 sm:pt-40"
+      className="relative flex min-h-viewport items-center overflow-hidden pb-24 pt-32 sm:pt-40"
     >
       {/* Canvas: bleeds off the right edge, behind the type. */}
       <div

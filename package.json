@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "verify": "node scripts/verify.mjs",
-    "capture": "node scripts/capture.mjs"
+    "capture": "node scripts/capture.mjs",
+    "shots": "node scripts/section-shots.mjs"
   },
   "dependencies": {
     "@react-three/fiber": "^8.15.0",
