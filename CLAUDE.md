@@ -14,7 +14,7 @@ The design language is **editorial**: typography-led, near-monochrome ink with a
 npm run dev       # Vite dev server → http://localhost:5173
 npm run build     # tsc type-check THEN vite build → dist/
 npm run lint      # eslint on ts/tsx, --max-warnings 0 (zero tolerance)
-npm run verify    # 34 end-to-end browser checks (dev server must be running)
+npm run verify    # 49 end-to-end browser checks (dev server must be running)
 npm run capture   # regenerate public/og.png, project art, .preview/ screenshots
 npm run preview   # serve the production build
 ```
@@ -56,7 +56,7 @@ All copy and facts live in `src/data/`. Sections read from it and rarely need ed
 
 | File | Holds |
 |---|---|
-| `profile.ts` | Identity, hero statement, metrics, current role (`now`), prior roles, capabilities, contact, SEO |
+| `profile.ts` | Identity, hero statement, metrics, current role (`now`), prior roles, capabilities, contact |
 | `work.ts` | Projects — summary, detail, outcome, stack, links, image slot |
 | `credentials.ts` | Publications, competition placements, certifications, education |
 
@@ -81,6 +81,8 @@ ink #08080A · raise #121215 · line 8% bone · bone #F4F1EA · ash #8A8681 · a
 - **Component classes belong in `@layer components`** so utilities can override them. A bare `.separator { width: 100% }` sitting after `@tailwind utilities` beat `w-32` and rendered every section rule full-width.
 - Type is Geist Sans + Geist Mono, self-hosted latin variable subsets in `public/fonts/` (52KB). Don't add a Google Fonts `<link>`.
 - Two families only. Mono is for labels, metrics and metadata; sans does display and body.
+- **Every section needs an `h1` or `h2`** for an accessible name. `SectionHead` renders an `h2`; where a section opens on a `MonoLabel` instead, pass `as="h2"`. `Now` and `Capabilities` once had `h3`s nested under no `h2` at all.
+- Anchor targets and focusables carry `scroll-margin-top` in `tokens.css` so the fixed 80px header cannot obscure them (SC 2.4.11). Keep it.
 
 ## Scrolling and the mobile menu
 
@@ -90,8 +92,6 @@ Two ordering rules, both of which were real bugs:
 
 - **Release the scroll lock synchronously before scrolling.** `Lenis.scrollTo()` is silently ignored while the instance is stopped. Calling `setOpen(false)` only queues a re-render, so the unlock in the effect cleanup runs *after* the click handler — which made every mobile nav link a no-op (measured `scrollY 0 → 0`). `Nav.tsx`'s `go()` calls `setScrollLocked(false)` explicitly first.
 - **Close the menu when the viewport grows past the breakpoint.** The overlay is `md:hidden`, so widening while open hid it but left `open` true, leaving the page scroll-locked with no visible control.
-
-Every section needs an `h1` or `h2` for an accessible name. `SectionHead` renders an `h2`; where a section opens on a `MonoLabel` instead, pass `as="h2"`. `Now` and `Capabilities` once had `h3`s nested under no `h2` at all.
 
 ## Motion
 
