@@ -5,7 +5,7 @@ export function Footer() {
   return (
     <footer className="border-t border-line py-16">
       <div className="shell">
-        <div className="flex flex-col gap-10 sm:flex-row sm:items-end sm:justify-between">
+        <div className="readable flex flex-col gap-10 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-display-m font-medium text-bone">Let’s build something.</p>
             <a
@@ -42,7 +42,7 @@ export function Footer() {
           </nav>
         </div>
 
-        <div className="mt-14 flex flex-col gap-2 border-t border-line pt-6 font-mono text-label uppercase text-ash sm:flex-row sm:justify-between">
+        <div className="readable mt-14 flex flex-col gap-2 border-t border-line pt-6 font-mono text-label uppercase text-ash sm:flex-row sm:justify-between">
           <span>
             © {new Date().getFullYear()} {identity.name}
           </span>

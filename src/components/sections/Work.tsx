@@ -65,7 +65,9 @@ function ProjectRow({ project, i }: { project: Project; i: number }) {
 
       <div
         className={
-          flip ? 'lg:col-span-5 lg:col-start-1 lg:row-start-1' : 'lg:col-span-5 lg:col-start-8'
+          flip
+            ? 'readable lg:col-span-5 lg:col-start-1 lg:row-start-1'
+            : 'readable lg:col-span-5 lg:col-start-8'
         }
       >
         <motion.div variants={revealUp(reduce, 14)} className="flex items-baseline gap-4">
@@ -156,7 +158,7 @@ export function Work() {
           viewport={inView}
         >
           <SectionHead index="01" title="Selected work" />
-          <p className="mt-8 max-w-measure-wide text-display-m font-medium text-bone">
+          <p className="readable mt-8 max-w-measure-wide text-display-m font-medium text-bone">
             {projects.length} things I built, and what each one actually does.
           </p>
         </motion.div>

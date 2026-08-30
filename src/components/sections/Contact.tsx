@@ -90,7 +90,7 @@ export function Contact() {
 
           <div className="mt-20 grid gap-x-16 gap-y-16 lg:grid-cols-12">
             {/* Form */}
-            <motion.div variants={revealUp(reduce)} className="min-w-0 lg:col-span-7">
+            <motion.div variants={revealUp(reduce)} className="readable min-w-0 lg:col-span-7">
               <form ref={formRef} onSubmit={handleSubmit} noValidate={false} className="space-y-8">
                 {FIELDS.map((field) => (
                   <div key={field.name} className="min-w-0">
@@ -162,7 +162,7 @@ export function Contact() {
             </motion.div>
 
             {/* Direct channels */}
-            <motion.div variants={revealUp(reduce)} className="min-w-0 lg:col-span-5">
+            <motion.div variants={revealUp(reduce)} className="readable min-w-0 lg:col-span-5">
               <MonoLabel>Direct</MonoLabel>
               <ul className="mt-8 space-y-5">
                 <li className="border-t border-line pt-4">

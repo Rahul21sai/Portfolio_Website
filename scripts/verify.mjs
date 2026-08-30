@@ -16,6 +16,7 @@
  */
 import { chromium } from 'playwright-core';
 import { existsSync } from 'node:fs';
+import { decodePng, regionContrast, luminance, parseRgb } from './pixel-contrast.mjs';
 
 const URL = process.argv[2] ?? 'http://localhost:5173/';
 
@@ -498,6 +499,149 @@ async function drawRate(page, ms = 1200) {
   );
 
   await page.close();
+}
+
+/*
+ * ------------------------------- measured contrast of text over the WebGL scene
+ * The CSS-based contrast check above walks up for the first opaque background and
+ * finds `ink`, so it is blind to the canvas rendering behind the text. This one
+ * samples real pixels: hide the glyphs, screenshot what is actually behind them,
+ * decode the PNG, and take a low percentile of per-pixel contrast.
+ *
+ * This is the gate on `.scene-layer` strength. Without it, tuning the scene is
+ * guesswork — the first version of the persistent layer measured 1.47:1 on body
+ * copy while looking fine to the eye.
+ */
+{
+  const page = await browser.newPage({
+    viewport: { width: 1440, height: 900 },
+    deviceScaleFactor: 1,
+  });
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  await page.waitForSelector('canvas', { timeout: 20000 });
+
+  await page.evaluate(async () => {
+    const step = window.innerHeight * 0.6;
+    for (let y = 0; y < document.body.scrollHeight; y += step) {
+      window.scrollTo(0, y);
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    window.scrollTo(0, 0);
+  });
+  await page.waitForTimeout(1400);
+
+  const SELECTORS = ['h1', 'h2', 'h3', 'p', 'li', 'dd', 'dt', 'label'];
+  const measured = [];
+
+  for (const depth of [0, 0.3, 0.6]) {
+    await page.evaluate((d) => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      window.scrollTo(0, max * d);
+    }, depth);
+    await page.waitForTimeout(1000);
+
+    const targets = await page.evaluate((selectors) => {
+      const out = [];
+      for (const el of document.querySelectorAll(selectors.join(','))) {
+        const text = (el.textContent || '').trim();
+        if (!text) continue;
+        if (el.closest('[aria-hidden="true"]')) continue;
+
+        // Skip containers, but keep elements whose children are inline — the
+        // display headings wrap every word in a span.
+        const hasBlockChild = [...el.children].some((c) => {
+          const d = getComputedStyle(c).display;
+          return (
+            (d === 'block' || d === 'flex' || d === 'grid' || d === 'list-item') &&
+            (c.textContent || '').trim().length > 0
+          );
+        });
+        if (hasBlockChild) continue;
+
+        const r = el.getBoundingClientRect();
+        if (r.width < 10 || r.height < 8) continue;
+        if (r.bottom < 4 || r.top > window.innerHeight - 4) continue;
+
+        const cs = getComputedStyle(el);
+        if (cs.visibility === 'hidden' || +cs.opacity < 0.5) continue;
+        const alpha = cs.color.startsWith('rgba')
+          ? Number((cs.color.match(/[\d.]+/g) || [])[3] ?? 1)
+          : 1;
+        if (alpha < 0.1) continue;
+
+        const size = parseFloat(cs.fontSize);
+        out.push({
+          tag: el.tagName.toLowerCase(),
+          text: text.slice(0, 28),
+          color: cs.color,
+          size: Math.round(size),
+          large: size >= 24 || (size >= 18.66 && Number(cs.fontWeight) >= 700),
+          // Inset so an element's own 1px border is not sampled as background.
+          rect: {
+            x: r.x + 2,
+            y: Math.max(0, r.y + 2),
+            width: Math.max(1, r.width - 4),
+            height: Math.max(1, r.height - 4),
+          },
+        });
+      }
+      return out;
+    }, SELECTORS);
+
+    if (targets.length === 0) continue;
+
+    // Remove only the glyphs. Hiding containers would also hide the `.readable`
+    // scrims, which are their descendants, and report failures the page does not
+    // actually have.
+    await page.addStyleTag({
+      content:
+        '#__probe main *,#__probe header *,#__probe footer *{color:transparent!important;' +
+        '-webkit-text-fill-color:transparent!important;text-shadow:none!important}',
+    });
+    await page.evaluate(() => document.documentElement.setAttribute('id', '__probe'));
+    await page.waitForTimeout(250);
+    const shot = await page.screenshot({ type: 'png' });
+    await page.evaluate(() => document.documentElement.removeAttribute('id'));
+
+    const png = decodePng(shot);
+    for (const t of targets) {
+      const textLum = luminance(...parseRgb(t.color));
+      const stats = regionContrast(png, t.rect, textLum, 1);
+      if (!stats) continue;
+      measured.push({
+        tag: t.tag,
+        text: t.text,
+        size: t.size,
+        need: t.large ? 3 : 4.5,
+        worst: stats.p005,
+      });
+    }
+  }
+
+  await page.close();
+
+  const failing = measured.filter((m) => m.worst < m.need);
+  const worst = measured.reduce((acc, m) => Math.min(acc, m.worst), Infinity);
+
+  // Coverage guard: if the selectors or filters ever stop matching display type,
+  // this check would pass vacuously.
+  const headings = measured.filter((m) => m.tag === 'h1' || m.tag === 'h2').length;
+  record(
+    'pixel-contrast probe covers body copy and headings',
+    measured.length >= 25 && headings > 0,
+    `${measured.length} regions, ${headings} headings`
+  );
+
+  record(
+    'text over the WebGL scene meets AA (measured in pixels)',
+    failing.length === 0,
+    failing.length
+      ? failing
+          .slice(0, 3)
+          .map((f) => `${f.tag} "${f.text}" ${f.size}px ${f.worst.toFixed(2)}:1 needs ${f.need}`)
+          .join(' | ')
+      : `worst sustained ${Number.isFinite(worst) ? worst.toFixed(2) : 'n/a'}:1`
+  );
 }
 
 // ------------------------------------------------------- no dead links in DOM

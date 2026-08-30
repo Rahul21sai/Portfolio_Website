@@ -44,7 +44,7 @@ export function Recognition() {
               <motion.article
                 key={item.title}
                 variants={revealUp(reduce)}
-                className="grid gap-x-12 gap-y-4 border-t border-line pt-8 lg:grid-cols-12"
+                className="readable grid gap-x-12 gap-y-4 border-t border-line pt-8 lg:grid-cols-12"
               >
                 <div className="lg:col-span-3">
                   <p className="font-mono text-label uppercase text-ash">
@@ -99,7 +99,7 @@ export function Recognition() {
               <motion.li
                 key={`${placement.event}-${placement.result}`}
                 variants={revealUp(reduce, 14)}
-                className="grid items-baseline gap-x-8 gap-y-2 border-t border-line py-6 lg:grid-cols-12"
+                className="readable grid items-baseline gap-x-8 gap-y-2 border-t border-line py-6 lg:grid-cols-12"
               >
                 <span className="font-mono text-xl text-amber lg:col-span-2">
                   {placement.result}
@@ -124,7 +124,7 @@ export function Recognition() {
           viewport={inView}
           className="mt-24 grid gap-x-12 gap-y-14 lg:grid-cols-12"
         >
-          <motion.div variants={revealUp(reduce, 12)} className="lg:col-span-7">
+          <motion.div variants={revealUp(reduce, 12)} className="readable lg:col-span-7">
             <MonoLabel>Certifications</MonoLabel>
             <ul className="mt-8 space-y-4">
               {certifications.map((cert) => (
@@ -144,7 +144,7 @@ export function Recognition() {
             </ul>
           </motion.div>
 
-          <motion.div variants={revealUp(reduce, 12)} className="lg:col-span-5">
+          <motion.div variants={revealUp(reduce, 12)} className="readable lg:col-span-5">
             <MonoLabel>Education</MonoLabel>
             <div className="mt-8 border-t border-line pt-4">
               <p className="text-bone">{education.degree}</p>

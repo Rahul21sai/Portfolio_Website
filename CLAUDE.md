@@ -14,14 +14,15 @@ The design language is **editorial**: typography-led, near-monochrome ink with a
 npm run dev       # Vite dev server → http://localhost:5173
 npm run build     # tsc type-check THEN vite build → dist/
 npm run lint      # eslint on ts/tsx, --max-warnings 0 (zero tolerance)
-npm run verify    # 54 end-to-end browser checks (dev server must be running)
+npm run verify    # 56 end-to-end browser checks (dev server must be running)
 npm run capture   # regenerate public/og.png, project art, .preview/ screenshots
+npm run measure   # measured contrast of every text run over the WebGL scene
 npm run preview   # serve the production build
 ```
 
 **There is no unit-test runner** — no Jest, no Vitest, no test files. Don't claim tests pass. The gate is `npm run build` + `npm run lint` + `npm run verify`.
 
-`npm run verify` (`scripts/verify.mjs`) drives a real Chrome/Edge via `playwright-core` — **54 checks**, and the only thing that catches the regressions this codebase keeps producing: horizontal overflow per breakpoint, the hero under the fixed navbar, a frozen or runaway WebGL scene, dead mobile navigation, a stuck scroll lock, unlabelled form fields, and Tailwind's `#e5e7eb` preflight border leaking through.
+`npm run verify` (`scripts/verify.mjs`) drives a real Chrome/Edge via `playwright-core` — **56 checks**, and the only thing that catches the regressions this codebase keeps producing: horizontal overflow per breakpoint, the hero under the fixed navbar, a frozen or runaway WebGL scene, dead mobile navigation, a stuck scroll lock, unlabelled form fields, and Tailwind's `#e5e7eb` preflight border leaking through.
 
 Two lessons baked into that file, both learned the hard way:
 
@@ -29,6 +30,16 @@ Two lessons baked into that file, both learned the hard way:
 - **Count WebGL draw calls, don't diff screenshots.** Two captures of a provably static canvas still differ byte-wise, and two captures of a healthy animating one can match. `instrumentDrawCalls`/`drawRate` in `verify.mjs` are exact; pixel comparison was flaky in both directions.
 
 The suite computes real contrast ratios for every text node, so a colour regression fails the build. It exempts decorative text — anything inside `[aria-hidden="true"]` or with a transparent fill, such as the outlined numerals on the generated project covers.
+
+**That CSS-based check is blind to the WebGL layer** — it walks up for the first opaque background and finds `ink`. So there is a second, pixel-based probe: it hides the glyphs, screenshots what is actually rendered behind them, decodes the PNG (`scripts/pixel-contrast.mjs`, hand-rolled on `node:zlib`) and takes a low percentile of per-pixel contrast. `npm run measure` runs it standalone with a per-region table; `verify` gates on it.
+
+Three things that probe gets right, each of which produced a wrong answer first:
+
+- **Hide glyphs, not containers.** `visibility: hidden` on `main` also hides the `.readable` scrims, which are its descendants, so the probe measured a scene with no scrim and reported failures the page didn't have. It sets `color: transparent` instead.
+- **Percentiles over contrast, not luminance.** Contrast is not monotonic in background luminance — it bottoms out where the background matches the text and rises past it — so a luminance percentile reports a healthy number while the true worst case sits mid-range.
+- **Inset the sample rect by 2px.** Otherwise an element's own 1px border is sampled as though it were background behind the glyphs, which unfairly failed the bordered tech tags.
+
+There is also a coverage guard asserting the probe still matches ≥25 regions including a heading; when the depth list was trimmed as an optimisation it silently fell to 14 regions and 0 headings.
 
 `tsconfig.json` is strict with `noUnusedLocals`/`noUnusedParameters`, so unused imports break the **build**, not just lint.
 
@@ -115,7 +126,13 @@ Reveal variants translate elements from their resting position, which can push a
 
 It is a **persistent fixed layer behind the entire page**, and scrolling dollies the camera through the graph. Scroll is read from `src/design/scrollSignal.ts` — a plain mutable object updated by one rAF-throttled listener — because reading scroll from React state would re-render the tree on every scroll event.
 
-`.scene-layer` in `tokens.css` carries `pointer-events: none` (a fixed full-viewport layer that swallows clicks breaks the entire site) and a left-to-right mask. **Keep the mask**: at full strength the graph sits behind 16px `ash` body copy and hurts legibility. The suite's contrast check cannot see a WebGL layer, so this one is on you.
+`.scene-layer` in `tokens.css` carries `pointer-events: none` — a fixed full-viewport layer that swallows clicks breaks the entire site, and `verify` clicks the hero CTA through it.
+
+It runs at 0.88 opacity with **no positional mask**. An earlier version faded the scene left-to-right to protect the type, which cannot work: `Work` alternates its text column between the left and right halves, so the right-hand copy landed in the brightest part of the scene and measured **1.47:1** against a required 4.5:1.
+
+Legibility is handled per-block by **`.readable`** instead — a near-opaque ink field behind the block, feathered by a *fixed* distance on every side and applied only from `lg` up (below that there is no scene, and its 36px overhang caused real horizontal scroll at 375px). Two details matter: a radial gradient is the wrong shape, because scaled to a tall column it leaves the bottom tech tags at ~1.5:1; and apply it to **small `ash` copy, not whole columns** — scrimming the Hero's entire text block flattened the graph into a dark rectangle, while the bone display type needs no protection at 3:1.
+
+Current worst measured contrast over the scene is ~4.95:1. **Run `npm run measure` after touching `.scene-layer` opacity, node brightness, or `.readable`.**
 
 **Never set `frameloop="demand"` and animate from `useFrame` without calling `invalidate()`.** That combination froze all three of the previous scenes after roughly one frame — the "3D portfolio" was rendering stills, and `SkillsOrbit`'s ~30 labels all sat stacked at the canvas centre. Here `frameloop` is `'always'` only while in view and motion is allowed, otherwise `'demand'` with one explicit `invalidate()` for a single static frame.
 

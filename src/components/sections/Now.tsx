@@ -23,7 +23,7 @@ export function Now() {
           className="grid gap-x-12 gap-y-12 lg:grid-cols-12"
         >
           {/* Left rail: the standing facts. */}
-          <motion.div variants={revealUp(reduce, 14)} className="lg:col-span-4">
+          <motion.div variants={revealUp(reduce, 14)} className="readable lg:col-span-4">
             <MonoLabel as="h2" className="text-amber">02 · Now</MonoLabel>
             <dl className="mt-8 space-y-6">
               <div>
@@ -48,7 +48,7 @@ export function Now() {
           </motion.div>
 
           {/* Right: prose lead, then the three threads of the work. */}
-          <div className="lg:col-span-8">
+          <div className="readable lg:col-span-8">
             <motion.p
               variants={revealUp(reduce)}
               className="max-w-measure-wide text-display-m font-medium text-bone"

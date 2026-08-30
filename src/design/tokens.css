@@ -193,21 +193,53 @@
     inset: 0;
     z-index: 0;
     pointer-events: none;
-    opacity: 0.72;
-    -webkit-mask-image: linear-gradient(
-      to right,
-      transparent 0%,
-      rgba(0, 0, 0, 0.1) 28%,
-      rgba(0, 0, 0, 0.62) 50%,
-      #000 68%
-    );
-    mask-image: linear-gradient(
-      to right,
-      transparent 0%,
-      rgba(0, 0, 0, 0.1) 28%,
-      rgba(0, 0, 0, 0.62) 50%,
-      #000 68%
-    );
+    opacity: 0.88;
+  }
+
+  /*
+   * Atmospheric scrim for text sitting over the scene.
+   *
+   * A soft radial darkening anchored to the block itself, with no border and no
+   * hard edge, so it reads as depth rather than reintroducing the glassmorphism
+   * cards the redesign removed. `isolation: isolate` keeps the negative z-index
+   * pseudo-element above the scene layer but behind the text.
+   */
+  .readable {
+    position: relative;
+    isolation: isolate;
+  }
+
+  /*
+   * Only from `lg` up, because the WebGL scene is desktop-only — below that there
+   * is nothing to scrim. It also has to be gated: the scrim overhangs its block by
+   * 36px horizontally, and the Footer sits outside `<main>`, so the
+   * `main > section { overflow-x: clip }` rule does not contain it. On a 375px
+   * viewport that produced 6px of real horizontal scroll.
+   */
+  @media (min-width: 1024px) {
+    .readable::before {
+      content: '';
+      position: absolute;
+      inset: -1.75rem -2.25rem;
+      z-index: -1;
+      pointer-events: none;
+      background: rgb(8 8 10 / 0.98);
+      /*
+       * Feathered by a FIXED distance on every side, not by a percentage. A radial
+       * gradient scaled to the block leaves the edges of a tall column barely
+       * covered, which measured 1.5:1 on the tech tags at the bottom of each Work
+       * row. Two linear masks intersected give a uniform field with a constant
+       * falloff regardless of block size.
+       */
+      -webkit-mask-image:
+        linear-gradient(to right, transparent, #000 2.5rem calc(100% - 2.5rem), transparent),
+        linear-gradient(to bottom, transparent, #000 2rem calc(100% - 2rem), transparent);
+      mask-image:
+        linear-gradient(to right, transparent, #000 2.5rem calc(100% - 2.5rem), transparent),
+        linear-gradient(to bottom, transparent, #000 2rem calc(100% - 2rem), transparent);
+      -webkit-mask-composite: source-in;
+      mask-composite: intersect;
+    }
   }
 
   /* Static print-like grain. The previous version animated (a visual cliché)

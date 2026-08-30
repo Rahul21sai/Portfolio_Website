@@ -30,7 +30,7 @@ export function Capabilities() {
 
           <motion.p
             variants={revealUp(reduce)}
-            className="mt-8 max-w-measure-wide text-display-m font-medium text-bone"
+            className="readable mt-8 max-w-measure-wide text-display-m font-medium text-bone"
           >
             Applied AI on one side, production Java on the other. Most of what I ship
             lives where the two meet.
@@ -38,7 +38,7 @@ export function Capabilities() {
 
           <motion.div
             variants={revealUp(reduce, 12)}
-            className="mt-16 grid gap-x-12 gap-y-14 border-t border-line pt-12 sm:grid-cols-2 lg:grid-cols-4"
+            className="readable mt-16 grid gap-x-12 gap-y-14 border-t border-line pt-12 sm:grid-cols-2 lg:grid-cols-4"
           >
             {capabilities.map((group) => (
               <div key={group.title}>

@@ -55,7 +55,7 @@ export function Hero() {
 
           <motion.p
             variants={revealUp(reduce)}
-            className="mt-8 max-w-measure text-body-l text-ash"
+            className="readable mt-8 max-w-measure text-body-l text-ash"
           >
             {identity.lead}
           </motion.p>
@@ -85,7 +85,7 @@ export function Hero() {
           initial="hidden"
           whileInView="visible"
           viewport={inView}
-          className="mt-20 grid grid-cols-2 gap-x-8 gap-y-10 border-t border-line pt-10 lg:mt-24 lg:grid-cols-4"
+          className="readable mt-20 grid grid-cols-2 gap-x-8 gap-y-10 border-t border-line pt-10 lg:mt-24 lg:grid-cols-4"
         >
           {metrics.map((metric) => (
             <motion.div key={metric.label} variants={revealUp(reduce, 14)}>
