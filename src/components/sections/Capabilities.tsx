@@ -32,8 +32,8 @@ export function Capabilities() {
             variants={revealUp(reduce)}
             className="mt-8 max-w-measure-wide text-display-m font-medium text-bone"
           >
-            Enterprise Java and AEM on one side, applied AI on the other. Most of what
-            I ship lives where the two meet.
+            Applied AI on one side, production Java on the other. Most of what I ship
+            lives where the two meet.
           </motion.p>
 
           <motion.div

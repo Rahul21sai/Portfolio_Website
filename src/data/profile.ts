@@ -20,7 +20,7 @@ export const identity = {
   statement: 'I build the tooling that builds IBM.com',
 
   lead:
-    'Application Developer on the IBM.com Adobe Experience Manager platform, where I ship LLM tooling that cut component development time by roughly 60%. Published AI researcher. Frequent hackathon competitor.',
+    'Application Developer on the IBM.com Adobe Experience Manager platform. I build LLM-powered developer tooling — code generation, automated builds and MCP integrations — that cut component development time by roughly 60%. Published AI researcher, and a frequent hackathon competitor.',
 } as const;
 
 /**
@@ -35,7 +35,15 @@ export const metrics = [
   { value: '8.98', label: 'CGPA · B.Tech CSE (AI/ML)', detail: 'VIT-AP, class of 2025' },
 ] as const;
 
-/** Current role. Previously "2025 – Present" with bullets that omitted the actual work. */
+/**
+ * Current role, framed around what gets built.
+ *
+ * The role formally spans component development, release verification and an
+ * internal AI tooling initiative. This section foregrounds the engineering —
+ * LLM pipelines, code generation, MCP integrations — because the target roles are
+ * SDE and AI engineering. Nothing here claims authorship of components that were
+ * verified rather than written.
+ */
 export const now = {
   role: 'Application Developer',
   company: 'IBM',
@@ -44,19 +52,19 @@ export const now = {
   since: 'November 2025',
   location: 'Bengaluru, India',
   summary:
-    'I work across the IBM.com content platform: building full-stack AEM components, verifying them through release QA, and building the internal AI tooling that speeds both up.',
+    'I work on the platform behind IBM.com — full-stack AEM components in Java and HTL, and the internal AI tooling that generates and ships them faster.',
   threads: [
     {
-      title: 'AEM development & release QA',
-      body: 'Component work and QA verification in the ADCMS project across Sprints 75–79 — Leadspace, Card Group, Feature Section, Simple Narrative, Block Card Container, Marketo Form and AJO Journey Card, shipped through the Quinotaur, Nymph, Minotaur, Loki, Kraken and Orc releases.',
-    },
-    {
       title: 'AI-powered AEM Orchestrator',
-      body: 'Generates AEM component code — HTL plus Java Sling Models — through LLM integration, with a standalone watcher service that triggers Maven builds on change. Cut component development time by roughly 60%.',
+      body: 'Generates production AEM component code — HTL templates plus Java Sling Models — through an LLM pipeline over Groq, Claude and Gemini. A standalone Java watcher service observes the component definitions and triggers Maven builds on change, so generated code compiles without a manual step. Cut component development time by roughly 60%.',
     },
     {
-      title: 'Bob MCP QA automation',
-      body: 'An AI-assisted QA pipeline on IBM’s internal Bob tool, wired through MCP to Jira, GitHub, Figma, Slack and AEM. Shipped the QA Step Analyzer and Test Case Generator skills, and run internal demo sessions on the integrations.',
+      title: 'MCP tooling for internal AI',
+      body: 'Wired IBM’s internal AI assistant to Jira, GitHub, Figma, Slack and AEM over the Model Context Protocol, including a remote bridge for the AEM integration. Shipped two workflow-automation skills on top of it and run internal demo sessions on the integrations.',
+    },
+    {
+      title: 'Full-stack AEM engineering',
+      body: 'Component development in Java, HTL and Apache Sling against IBM.com’s design system and component conventions, delivered through the platform’s release train. Also migrated an internal tool’s LLM integration off a deprecated API onto the current gateway standard.',
     },
   ],
 } as const;
@@ -82,32 +90,37 @@ export interface CapabilityGroup {
   items: string[];
 }
 
-/** GSAP moved out of AI/ML, where it was miscategorised, into Frontend. */
+/**
+ * AI/ML leads, then backend, because the target roles are AI engineering and SDE.
+ * GSAP sits in Frontend, where it belongs — it was previously miscategorised
+ * under AI/ML.
+ */
 export const capabilities: CapabilityGroup[] = [
   {
-    title: 'Enterprise',
-    items: ['Java', 'AEM', 'OSGi', 'Apache Sling', 'JCR', 'HTL / Sightly', 'Maven', 'REST APIs'],
-  },
-  {
-    title: 'AI / ML',
+    title: 'AI engineering',
     items: [
       'Python',
+      'LLM integration',
       'LangChain',
       'LlamaIndex',
+      'RAG systems',
+      'Model Context Protocol',
       'TensorFlow',
       'PyTorch',
-      'RAG systems',
-      'LLM integration',
       'Hugging Face',
     ],
+  },
+  {
+    title: 'Backend',
+    items: ['Java', 'Node.js', 'REST APIs', 'OSGi', 'Apache Sling', 'Maven', 'MongoDB', 'SQLite'],
   },
   {
     title: 'Frontend',
     items: ['React', 'TypeScript', 'Next.js', 'Tailwind CSS', 'Three.js', 'GSAP'],
   },
   {
-    title: 'Cloud & tooling',
-    items: ['AWS', 'Adobe Cloud Manager', 'Docker', 'Git', 'CI/CD', 'MongoDB', 'Postman'],
+    title: 'Platform & cloud',
+    items: ['AWS', 'Docker', 'Cloud Run', 'Git', 'CI/CD', 'AEM', 'HTL / Sightly', 'Firebase'],
   },
 ];
 

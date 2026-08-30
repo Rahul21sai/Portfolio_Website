@@ -67,6 +67,12 @@ Two rules that exist because breaking them shipped bugs:
 
 Facts trace to Rahul's canonical profile at `~/.claude/rahul-profile.md`. Check claims against it — the previous content had drifted badly (tenure overstated ~2×, ReviewMind described as a sentiment tool when it's a GitHub PR reviewer, a project titled with its repo name).
 
+### Positioning
+
+**Rahul is targeting SDE and AI engineering roles, so the site foregrounds what he builds, not what he verifies.** His day-to-day at IBM formally includes release QA on the IBM.com AEM platform, and that is deliberately not surfaced: `now.threads` leads with the AI-powered AEM Orchestrator and the MCP integrations, `capabilities` leads with AI engineering rather than enterprise, and the Contact heading names the target roles outright.
+
+This is emphasis, not fabrication — and the line matters. Don't reintroduce QA framing, and equally, **don't claim he authored the components he verified**. The Leadspace / Card Group / Feature Section list is QA work; `now.threads[2]` describes his AEM development in general terms for exactly that reason.
+
 ## Styling conventions
 
 Tokens are defined in two places that **must stay in sync**: Tailwind theme values in `tailwind.config.js` and CSS custom properties in `src/design/tokens.css`.
