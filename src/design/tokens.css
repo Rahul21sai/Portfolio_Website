@@ -180,6 +180,36 @@
     }
   }
 
+  /*
+   * The persistent WebGL layer. Fixed behind all content, pointer-events off so
+   * it can never intercept a click.
+   *
+   * The mask is what keeps the site legible: the scene is strongest on the right
+   * and fades out toward the left, where the display type and body copy live. Do
+   * not remove it — a full-strength graph behind 16px body text fails contrast.
+   */
+  .scene-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.72;
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      rgba(0, 0, 0, 0.1) 28%,
+      rgba(0, 0, 0, 0.62) 50%,
+      #000 68%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      rgba(0, 0, 0, 0.1) 28%,
+      rgba(0, 0, 0, 0.62) 50%,
+      #000 68%
+    );
+  }
+
   /* Static print-like grain. The previous version animated (a visual cliché)
      and its class had no matching CSS rule at all, so it was inert. */
   .grain {

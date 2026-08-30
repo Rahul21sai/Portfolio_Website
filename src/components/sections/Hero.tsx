@@ -1,59 +1,39 @@
-import { lazy, Suspense } from 'react';
-import { motion } from 'framer-motion';
+import { useRef } from 'react';
+import { motion, useScroll, useTransform } from 'framer-motion';
 import { MonoLabel } from '../ui/MonoLabel';
+import { RevealText } from '../ui/RevealText';
+import { CountUp } from '../ui/CountUp';
 import { identity, metrics } from '../../data/profile';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-import { useIsBelowDesktop } from '../../hooks/useMediaQuery';
-import { revealDisplay, revealUp, staggerGroup, inView } from '../../design/motion';
+import { revealUp, staggerGroup, inView } from '../../design/motion';
 
 /**
- * three.js is ~934KB and only ever renders in the hero on desktop, so it is
- * code-split out of the critical path. The page paints on the ~94KB app chunk
- * and the scene streams in after.
- */
-const OrchestrationGraph = lazy(() =>
-  import('../canvas/OrchestrationGraph').then((m) => ({ default: m.OrchestrationGraph }))
-);
-
-/**
- * Reference implementation of the editorial language.
+ * The WebGL scene is no longer mounted here — it is a persistent fixed layer in
+ * App.tsx so the whole page shares one camera move. This section owns the type.
  *
- * The canvas bleeds past the right edge and sits behind the display type so the
- * two read as one composition, replacing the generic text-left / canvas-right
- * split. The top padding clears the 80px fixed header — the old hero started at
- * y=0 underneath it on every phone.
+ * The top padding clears the 80px fixed header; the old hero started at y=0
+ * underneath it on every phone.
  */
 export function Hero() {
   const reduce = useReducedMotion();
-  const belowDesktop = useIsBelowDesktop();
+  const sectionRef = useRef<HTMLElement>(null);
+
+  // Scroll-linked departure: the hero lifts and dissolves as you leave it, so the
+  // transition into Work is a move rather than a cut.
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start start', 'end start'],
+  });
+  const y = useTransform(scrollYProgress, [0, 1], ['0%', reduce ? '0%' : '-18%']);
+  const opacity = useTransform(scrollYProgress, [0, 0.75], [1, reduce ? 1 : 0.15]);
 
   return (
     <section
       id="hero"
+      ref={sectionRef}
       className="relative flex min-h-viewport items-center overflow-hidden pb-20 pt-28 sm:pt-32"
     >
-      {/*
-       * Canvas: bleeds off the right edge, behind the type.
-       *
-       * Gated by UNMOUNTING, not by `hidden lg:block`. When a canvas container is
-       * display:none R3F measures it at 0x0, and its configure() call is guarded
-       * behind a non-zero size — so a frameloop prop change never reaches the
-       * store. A CSS-hidden canvas kept rendering at full rate forever (measured
-       * 180 draws/s into a display:none element, unstoppable even under
-       * prefers-reduced-motion). Unmounting also releases the WebGL context.
-       */}
-      {!belowDesktop && (
-        <div
-          className="pointer-events-none absolute inset-y-0 right-[-18%] w-[78%] opacity-90"
-          aria-hidden="true"
-        >
-          <Suspense fallback={null}>
-            <OrchestrationGraph />
-          </Suspense>
-        </div>
-      )}
-
-      <div className="shell relative z-10">
+      <motion.div style={{ y, opacity }} className="shell relative z-10">
         <motion.div
           variants={staggerGroup(reduce)}
           initial="hidden"
@@ -66,12 +46,12 @@ export function Hero() {
             </MonoLabel>
           </motion.div>
 
-          <motion.h1
-            variants={revealDisplay(reduce)}
+          <RevealText
+            as="h1"
+            text={identity.statement}
+            delay={0.15}
             className="mt-8 text-display-xl font-medium text-bone"
-          >
-            {identity.statement}
-          </motion.h1>
+          />
 
           <motion.p
             variants={revealUp(reduce)}
@@ -105,17 +85,19 @@ export function Hero() {
           initial="hidden"
           whileInView="visible"
           viewport={inView}
-          className="mt-20 grid grid-cols-2 gap-x-8 gap-y-10 border-t border-line pt-10 lg:mt-28 lg:grid-cols-4"
+          className="mt-20 grid grid-cols-2 gap-x-8 gap-y-10 border-t border-line pt-10 lg:mt-24 lg:grid-cols-4"
         >
           {metrics.map((metric) => (
             <motion.div key={metric.label} variants={revealUp(reduce, 14)}>
-              <dt className="font-mono text-2xl text-amber sm:text-3xl">{metric.value}</dt>
+              <dt className="font-mono text-2xl text-amber sm:text-3xl">
+                <CountUp value={metric.value} />
+              </dt>
               <dd className="mt-3 text-sm leading-snug text-bone">{metric.label}</dd>
               <dd className="mt-1 font-mono text-label uppercase text-ash">{metric.detail}</dd>
             </motion.div>
           ))}
         </motion.dl>
-      </div>
+      </motion.div>
     </section>
   );
 }

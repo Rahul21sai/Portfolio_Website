@@ -410,6 +410,96 @@ async function drawRate(page, ms = 1200) {
   await page.close();
 }
 
+/*
+ * ------------------------------------------------------- the dynamic behaviours
+ * A fixed full-viewport WebGL layer is exactly the kind of thing that silently
+ * swallows every click, and a counter that never reaches its target silently
+ * misreports the data. Both are exercised, not just inspected.
+ */
+{
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(2600);
+
+  // The scene layer must be inert and behind the content.
+  const layer = await page.evaluate(() => {
+    const el = document.querySelector('.scene-layer');
+    if (!el) return null;
+    const cs = getComputedStyle(el);
+    return { pointerEvents: cs.pointerEvents, zIndex: cs.zIndex, position: cs.position };
+  });
+  record(
+    'scene layer is inert and behind content',
+    !!layer && layer.pointerEvents === 'none' && Number(layer.zIndex) <= 0,
+    layer ? `pointer-events:${layer.pointerEvents} z-index:${layer.zIndex}` : 'layer absent'
+  );
+
+  // Clicking through the layer must still reach the hero CTA.
+  await page.click('#hero a[href="#work"]');
+  await page.waitForTimeout(2200);
+  const afterCta = await page.evaluate(() => window.scrollY);
+  record('hero CTA is clickable through the scene layer', afterCta > 200, `scrollY ${afterCta}`);
+
+  // Reading-progress rule tracks scroll.
+  const progressAt = async () =>
+    page.evaluate(() => {
+      const bar = document.querySelector('header .bg-amber');
+      if (!bar) return null;
+      const m = new DOMMatrixReadOnly(getComputedStyle(bar).transform);
+      return m.a; // scaleX
+    });
+  const midProgress = await progressAt();
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await page.waitForTimeout(1600);
+  const endProgress = await progressAt();
+  record(
+    'reading-progress rule tracks scroll',
+    midProgress !== null && endProgress !== null && endProgress > midProgress && endProgress > 0.8,
+    `scaleX ${midProgress?.toFixed(2)} → ${endProgress?.toFixed(2)}`
+  );
+
+  await page.close();
+}
+
+// Metrics must actually reach their authored values, not stall part-way.
+{
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(3000);
+
+  const metrics = await page.evaluate(() =>
+    [...document.querySelectorAll('#hero dt')].map((dt) => ({
+      // The sr-only span holds the authored value; the aria-hidden span animates.
+      authored: dt.querySelector('.sr-only')?.textContent?.trim() ?? null,
+      shown: dt.querySelector('[aria-hidden="true"]')?.textContent?.trim() ?? null,
+    }))
+  );
+  const mismatched = metrics.filter((m) => m.authored !== m.shown);
+  record(
+    'metric counters settle on their authored values',
+    metrics.length > 0 && mismatched.length === 0,
+    mismatched.length
+      ? mismatched.map((m) => `${m.authored} showing ${m.shown}`).join(', ')
+      : `${metrics.length} metrics matched`
+  );
+
+  // Word-split reveal must not corrupt the heading text.
+  const heading = await page.evaluate(() => {
+    const h1 = document.querySelector('#hero h1');
+    return {
+      text: h1?.textContent?.replace(/\s+/g, ' ').trim() ?? null,
+      srOnly: h1?.querySelector('.sr-only')?.textContent?.trim() ?? null,
+    };
+  });
+  record(
+    'display heading reveal preserves its text',
+    !!heading.srOnly && heading.srOnly === 'I build the tooling that builds IBM.com',
+    heading.srOnly ?? 'missing'
+  );
+
+  await page.close();
+}
+
 // ------------------------------------------------------- no dead links in DOM
 {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });

@@ -14,14 +14,14 @@ The design language is **editorial**: typography-led, near-monochrome ink with a
 npm run dev       # Vite dev server → http://localhost:5173
 npm run build     # tsc type-check THEN vite build → dist/
 npm run lint      # eslint on ts/tsx, --max-warnings 0 (zero tolerance)
-npm run verify    # 49 end-to-end browser checks (dev server must be running)
+npm run verify    # 54 end-to-end browser checks (dev server must be running)
 npm run capture   # regenerate public/og.png, project art, .preview/ screenshots
 npm run preview   # serve the production build
 ```
 
 **There is no unit-test runner** — no Jest, no Vitest, no test files. Don't claim tests pass. The gate is `npm run build` + `npm run lint` + `npm run verify`.
 
-`npm run verify` (`scripts/verify.mjs`) drives a real Chrome/Edge via `playwright-core` — **49 checks**, and the only thing that catches the regressions this codebase keeps producing: horizontal overflow per breakpoint, the hero under the fixed navbar, a frozen or runaway WebGL scene, dead mobile navigation, a stuck scroll lock, unlabelled form fields, and Tailwind's `#e5e7eb` preflight border leaking through.
+`npm run verify` (`scripts/verify.mjs`) drives a real Chrome/Edge via `playwright-core` — **54 checks**, and the only thing that catches the regressions this codebase keeps producing: horizontal overflow per breakpoint, the hero under the fixed navbar, a frozen or runaway WebGL scene, dead mobile navigation, a stuck scroll lock, unlabelled form fields, and Tailwind's `#e5e7eb` preflight border leaking through.
 
 Two lessons baked into that file, both learned the hard way:
 
@@ -38,15 +38,17 @@ The suite computes real contrast ratios for every text node, so a colour regress
 
 ```
 src/
-  design/       tokens.css (fonts, CSS vars, base, @layer components) · motion.ts
+  design/       tokens.css · motion.ts · scrollSignal.ts
   components/
     canvas/     OrchestrationGraph.tsx — the single WebGL scene, lazy-loaded
     sections/   Hero · Work · Now · Capabilities · Recognition · Contact
-    ui/         MonoLabel (+ SectionHead) · ProjectFigure
+    ui/         MonoLabel (+ SectionHead) · ProjectFigure · RevealText · CountUp
     layout/     Nav · Footer · SmoothScroll · scroll.ts
   data/         profile.ts · work.ts · credentials.ts
   hooks/        useMediaQuery · useReducedMotion · useInView
 ```
+
+`App.tsx` also mounts the WebGL layer as a **fixed sibling of `<main>`**, not inside the Hero, so one camera move spans the whole page.
 
 **Path alias:** `@/*` → `./src/*`.
 
@@ -109,7 +111,11 @@ Reveal variants translate elements from their resting position, which can push a
 
 ## The WebGL scene
 
-`src/components/canvas/OrchestrationGraph.tsx` — instanced nodes and edges with amber pulses, depicting the AEM Orchestrator's pipeline. Lazy-loaded via `React.lazy` in `Hero.tsx` so three.js (802KB) stays out of the critical path, which is ~292KB.
+`src/components/canvas/OrchestrationGraph.tsx` — six layers of instanced nodes receding along -Z with amber pulses on the edges, depicting the AEM Orchestrator's pipeline. Lazy-loaded via `React.lazy` in `App.tsx` so three.js (802KB) stays out of the critical path (~303KB), and never fetched at all below desktop.
+
+It is a **persistent fixed layer behind the entire page**, and scrolling dollies the camera through the graph. Scroll is read from `src/design/scrollSignal.ts` — a plain mutable object updated by one rAF-throttled listener — because reading scroll from React state would re-render the tree on every scroll event.
+
+`.scene-layer` in `tokens.css` carries `pointer-events: none` (a fixed full-viewport layer that swallows clicks breaks the entire site) and a left-to-right mask. **Keep the mask**: at full strength the graph sits behind 16px `ash` body copy and hurts legibility. The suite's contrast check cannot see a WebGL layer, so this one is on you.
 
 **Never set `frameloop="demand"` and animate from `useFrame` without calling `invalidate()`.** That combination froze all three of the previous scenes after roughly one frame — the "3D portfolio" was rendering stills, and `SkillsOrbit`'s ~30 labels all sat stacked at the canvas centre. Here `frameloop` is `'always'` only while in view and motion is allowed, otherwise `'demand'` with one explicit `invalidate()` for a single static frame.
 
@@ -118,6 +124,11 @@ Reveal variants translate elements from their resting position, which can push a
 Other invariants: pointer parallax is lerped from a **ref** inside `useFrame`, never React state; no axis gets both a continuous delta and a lerp (they cancel); geometries and materials are disposed on unmount; `dpr={[1, 2]}`.
 
 There is exactly **one** `Canvas` in the app, and it is desktop-only.
+
+## Motion components
+
+- `RevealText` — word-by-word masked rise for display type. Renders plain text under reduced motion, and keeps the full string in an `sr-only` span so the word splitting never reaches assistive tech.
+- `CountUp` — animates only the numeric run inside an authored string (`"60%"`, `"#62"`, `"90.2%"`), so the data layer stays authoritative. **Its cleanup must reset the "already started" ref.** Cancelling the frame on unmount without clearing the guard deadlocks under StrictMode's mount/unmount/remount and every metric sits at 0 for the whole session; `verify` asserts each counter lands on its authored value.
 
 ## Project imagery
 

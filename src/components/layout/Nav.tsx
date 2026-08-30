@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useScroll, useSpring } from 'framer-motion';
 import { identity, contact } from '../../data/profile';
 import { scrollToSection, setScrollLocked } from './scroll';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
@@ -23,6 +23,11 @@ export function Nav() {
   const [open, setOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
+
+  // Reading-progress rule under the header. Spring-smoothed so it glides rather
+  // than snapping with each scroll event.
+  const { scrollYProgress } = useScroll();
+  const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 30, mass: 0.3 });
 
   /*
    * Close the menu when the viewport grows past the mobile breakpoint. The panel
@@ -187,6 +192,12 @@ export function Nav() {
             {open ? 'Close' : 'Menu'}
           </button>
         </div>
+
+        <motion.div
+          aria-hidden="true"
+          style={{ scaleX: reduce ? 0 : progress }}
+          className="h-px origin-left bg-amber"
+        />
       </header>
 
       <AnimatePresence>
