@@ -6,12 +6,31 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { revealUp, revealDisplay, staggerGroup, inView } from '../../design/motion';
 
 type Status = 'idle' | 'sending' | 'sent' | 'error';
+type FieldName = 'name' | 'email' | 'subject' | 'message';
+type FieldErrors = Partial<Record<FieldName, string>>;
 
 const FIELDS = [
   { name: 'name', label: 'Name', type: 'text', autoComplete: 'name' },
   { name: 'email', label: 'Email', type: 'email', autoComplete: 'email' },
   { name: 'subject', label: 'Subject', type: 'text', autoComplete: 'off' },
 ] as const;
+
+function validate(data: FormData): FieldErrors {
+  const errors: FieldErrors = {};
+  const name = String(data.get('name') ?? '').trim();
+  const email = String(data.get('email') ?? '').trim();
+  const subject = String(data.get('subject') ?? '').trim();
+  const message = String(data.get('message') ?? '').trim();
+
+  if (!name) errors.name = 'Enter your name.';
+  if (!email) errors.email = 'Enter your email.';
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    errors.email = 'Enter a valid email address.';
+  }
+  if (!subject) errors.subject = 'Enter a subject.';
+  if (!message) errors.message = 'Enter a message.';
+  return errors;
+}
 
 /**
  * Fixes carried in from the audit:
@@ -30,17 +49,39 @@ export function Contact() {
   const uid = useId();
   const [status, setStatus] = useState<Status>('idle');
   const [message, setMessage] = useState('');
-  const formRef = useRef<HTMLFormElement>(null);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const submittingRef = useRef(false);
+
+  function clearFieldError(name: FieldName) {
+    setErrors((current) => {
+      if (!current[name]) return current;
+      const next = { ...current };
+      delete next[name];
+      return next;
+    });
+  }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (status === 'sending') return;
+    if (submittingRef.current) return;
 
     const form = event.currentTarget;
     const data = new FormData(form);
 
     if (data.get('_gotcha')) return; // bot
 
+    const nextErrors = validate(data);
+    setErrors(nextErrors);
+    const firstError = Object.keys(nextErrors)[0] as FieldName | undefined;
+    if (firstError) {
+      const field = form.elements.namedItem(firstError);
+      if (field instanceof HTMLElement) field.focus();
+      setStatus('idle');
+      setMessage('');
+      return;
+    }
+
+    submittingRef.current = true;
     setStatus('sending');
     setMessage('');
 
@@ -62,9 +103,14 @@ export function Contact() {
       setStatus('sent');
       setMessage('Message sent. I’ll reply from ' + contact.email + '.');
       form.reset();
+      setErrors({});
     } catch {
       setStatus('error');
-      setMessage('Could not send. Email me directly at ' + contact.email + '.');
+      setMessage(
+        'Message could not be sent. Try again or email me directly at ' + contact.email + '.'
+      );
+    } finally {
+      submittingRef.current = false;
     }
   }
 
@@ -91,25 +137,42 @@ export function Contact() {
           <div className="mt-20 grid gap-x-16 gap-y-16 lg:grid-cols-12">
             {/* Form */}
             <motion.div variants={revealUp(reduce)} className="readable min-w-0 lg:col-span-7">
-              <form ref={formRef} onSubmit={handleSubmit} noValidate={false} className="space-y-8">
-                {FIELDS.map((field) => (
+              <form onSubmit={handleSubmit} noValidate className="space-y-8">
+                {FIELDS.map((field) => {
+                  const fieldId = `${uid}-${field.name}`;
+                  const errorId = `${fieldId}-error`;
+                  const error = errors[field.name];
+                  return (
                   <div key={field.name} className="min-w-0">
                     <label
-                      htmlFor={`${uid}-${field.name}`}
+                      htmlFor={fieldId}
                       className="block font-mono text-label uppercase text-ash"
                     >
                       {field.label}
                     </label>
                     <input
-                      id={`${uid}-${field.name}`}
+                      id={fieldId}
                       name={field.name}
                       type={field.type}
                       autoComplete={field.autoComplete}
                       required
+                      aria-invalid={error ? true : undefined}
+                      aria-describedby={error ? errorId : undefined}
+                      onChange={() => clearFieldError(field.name)}
                       className="mt-3 block w-full min-w-0 border-b border-line-strong bg-transparent pb-3 text-bone transition-colors duration-micro placeholder:text-ash/50 focus:border-amber"
                     />
+                    {error && (
+                      <p
+                        id={errorId}
+                        data-field-error={field.name}
+                        className="mt-2 text-sm text-amber"
+                      >
+                        {error}
+                      </p>
+                    )}
                   </div>
-                ))}
+                  );
+                })}
 
                 <div className="min-w-0">
                   <label
@@ -123,8 +186,20 @@ export function Contact() {
                     name="message"
                     rows={5}
                     required
+                    aria-invalid={errors.message ? true : undefined}
+                    aria-describedby={errors.message ? `${uid}-message-error` : undefined}
+                    onChange={() => clearFieldError('message')}
                     className="mt-3 block w-full min-w-0 resize-y border-b border-line-strong bg-transparent pb-3 text-bone transition-colors duration-micro focus:border-amber"
                   />
+                  {errors.message && (
+                    <p
+                      id={`${uid}-message-error`}
+                      data-field-error="message"
+                      className="mt-2 text-sm text-amber"
+                    >
+                      {errors.message}
+                    </p>
+                  )}
                 </div>
 
                 {/* Honeypot — hidden from users and assistive tech alike. */}
@@ -142,7 +217,7 @@ export function Contact() {
                   disabled={status === 'sending'}
                   className="group inline-flex items-center gap-3 bg-bone px-7 py-4 font-mono text-label uppercase text-ink transition-colors duration-micro ease-quad-out hover:bg-amber disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {status === 'sending' ? 'Sending' : 'Send message'}
+                  {status === 'sending' ? 'Sending…' : 'Send message'}
                   <span className="transition-transform duration-micro ease-quad-out group-hover:translate-x-1">
                     →
                   </span>
@@ -152,6 +227,7 @@ export function Contact() {
                 <p
                   role="status"
                   aria-live="polite"
+                  data-contact-status={status}
                   className={`min-h-6 font-mono text-label uppercase ${
                     status === 'error' ? 'text-amber' : 'text-ash'
                   }`}

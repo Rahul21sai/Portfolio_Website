@@ -1102,6 +1102,118 @@ for (const vp of [
   await page.close();
 }
 
+// ----------------------------------------------------------- contact behavior
+// Every Formspree request in these checks is intercepted locally. No test data
+// leaves the machine or reaches Rahul's public endpoint.
+{
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  let requests = 0;
+  await page.route('https://formspree.io/**', async (route) => {
+    requests += 1;
+    await route.abort();
+  });
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  await page.click('#contact button[type="submit"]');
+  const errors = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-field-error]')].map((element) => ({
+      field: element.getAttribute('data-field-error'),
+      text: element.textContent?.trim(),
+    }))
+  );
+  record(
+    'contact validation identifies every required field without transmitting',
+    JSON.stringify(errors) ===
+      JSON.stringify([
+        { field: 'name', text: 'Enter your name.' },
+        { field: 'email', text: 'Enter your email.' },
+        { field: 'subject', text: 'Enter a subject.' },
+        { field: 'message', text: 'Enter a message.' },
+      ]) && requests === 0,
+    JSON.stringify({ errors, requests })
+  );
+  await page.close();
+}
+
+{
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  let calls = 0;
+  await page.route('https://formspree.io/**', async (route) => {
+    calls += 1;
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ ok: true }),
+    });
+  });
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  await page.fill('#contact input[name="name"]', 'Rahul test');
+  await page.fill('#contact input[name="email"]', 'rahul@example.com');
+  await page.fill('#contact input[name="subject"]', 'Portfolio');
+  await page.fill('#contact textarea[name="message"]', 'Testing the guarded form.');
+  await page.evaluate(() => {
+    const form = document.querySelector('#contact form');
+    form?.requestSubmit();
+    form?.requestSubmit();
+  });
+  const sent = await page
+    .waitForSelector('[data-contact-status="sent"]', { timeout: 2000 })
+    .then(() => true)
+    .catch(() => false);
+  const values = await page.evaluate(() => ({
+    name: document.querySelector('input[name="name"]')?.value,
+    email: document.querySelector('input[name="email"]')?.value,
+    subject: document.querySelector('input[name="subject"]')?.value,
+    message: document.querySelector('textarea[name="message"]')?.value,
+  }));
+  record(
+    'contact success resets fields and prevents duplicate POSTs',
+    sent && calls === 1 && Object.values(values).every((value) => value === ''),
+    JSON.stringify({ sent, calls, values })
+  );
+  await page.close();
+}
+
+{
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  let calls = 0;
+  await page.route('https://formspree.io/**', async (route) => {
+    calls += 1;
+    await route.fulfill({
+      status: calls === 1 ? 500 : 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ ok: calls > 1 }),
+    });
+  });
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  await page.fill('#contact input[name="name"]', 'Rahul test');
+  await page.fill('#contact input[name="email"]', 'rahul@example.com');
+  await page.fill('#contact input[name="subject"]', 'Portfolio');
+  await page.fill('#contact textarea[name="message"]', 'Keep this after failure.');
+  await page.click('#contact button[type="submit"]');
+  const failed = await page
+    .waitForSelector('[data-contact-status="error"]', { timeout: 1500 })
+    .then(() => true)
+    .catch(() => false);
+  const preserved = await page.inputValue('#contact textarea[name="message"]');
+  const directEmail = await page.locator('#contact a[href^="mailto:"]').count();
+  await page.click('#contact button[type="submit"]');
+  const retried = await page
+    .waitForSelector('[data-contact-status="sent"]', { timeout: 1500 })
+    .then(() => true)
+    .catch(() => false);
+  record(
+    'contact failure preserves input and permits retry',
+    failed &&
+      retried &&
+      preserved === 'Keep this after failure.' &&
+      directEmail === 1 &&
+      calls === 2,
+    JSON.stringify({ failed, retried, preserved, directEmail, calls })
+  );
+  await page.close();
+}
+
 await browser.close();
 
 const failed = results.filter((r) => !r.pass);
