@@ -558,6 +558,7 @@ async function drawRate(page, ms = 1200) {
 
     const targets = await page.evaluate((selectors) => {
       const out = [];
+      const headerBottom = document.querySelector('header')?.getBoundingClientRect().bottom ?? 0;
       for (const el of document.querySelectorAll(selectors.join(','))) {
         const text = (el.textContent || '').trim();
         if (!text) continue;
@@ -577,6 +578,9 @@ async function drawRate(page, ms = 1200) {
         const r = el.getBoundingClientRect();
         if (r.width < 10 || r.height < 8) continue;
         if (r.bottom < 4 || r.top > window.innerHeight - 4) continue;
+        const visibleTop = Math.max(headerBottom + 4, r.y + 2);
+        const visibleBottom = Math.min(window.innerHeight - 4, r.bottom - 2);
+        if (visibleBottom <= visibleTop) continue;
 
         const cs = getComputedStyle(el);
         if (cs.visibility === 'hidden' || +cs.opacity < 0.5) continue;
@@ -595,9 +599,9 @@ async function drawRate(page, ms = 1200) {
           // Inset so an element's own 1px border is not sampled as background.
           rect: {
             x: r.x + 2,
-            y: Math.max(0, r.y + 2),
+            y: visibleTop,
             width: Math.max(1, r.width - 4),
-            height: Math.max(1, r.height - 4),
+            height: visibleBottom - visibleTop,
           },
         });
       }
@@ -1060,6 +1064,40 @@ for (const vp of [
     'invalid case-study hashes fail closed',
     invalid.hash === '#work' && !invalid.open,
     JSON.stringify(invalid)
+  );
+  await page.close();
+}
+
+// ----------------------------------------------------- project-specific visuals
+{
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  const visuals = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-project-visual]')].map((element) =>
+      element.getAttribute('data-project-visual')
+    )
+  );
+  record(
+    'each flagship has distinct authored art direction',
+    JSON.stringify(visuals.slice(0, 3)) ===
+      JSON.stringify(['pipeline', 'review-loop', 'itinerary']),
+    JSON.stringify(visuals)
+  );
+
+  const reviewImage = page.locator('[data-project-visual="review-loop"] img');
+  if ((await reviewImage.count()) === 1) {
+    await reviewImage.evaluate((image) =>
+      image.dispatchEvent(new Event('error', { bubbles: true }))
+    );
+    await page.waitForTimeout(100);
+  }
+  const fallbackCount = await page.locator(
+    '[data-project-visual-fallback="review-loop"]'
+  ).count();
+  record(
+    'failed project media switches to an authored fallback',
+    fallbackCount === 1,
+    `${fallbackCount} fallbacks`
   );
   await page.close();
 }

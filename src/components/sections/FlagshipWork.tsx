@@ -2,7 +2,7 @@ import { motion } from 'framer-motion';
 import { caseStudies, type CaseStudySlug } from '../../data/caseStudies';
 import { revealFrom, revealUp, staggerGroup, inView } from '../../design/motion';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-import { ProjectFigure } from '../ui/ProjectFigure';
+import { ProjectVisual } from '../ui/ProjectVisual';
 import { SectionHead } from '../ui/MonoLabel';
 
 export function FlagshipWork({
@@ -44,7 +44,7 @@ export function FlagshipWork({
                   variants={revealFrom(reduce, flip ? 'right' : 'left')}
                   className={flip ? 'lg:col-span-6 lg:col-start-7' : 'lg:col-span-6'}
                 >
-                  <ProjectFigure project={study.project} />
+                  <ProjectVisual study={study} />
                 </motion.div>
 
                 <div

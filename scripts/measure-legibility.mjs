@@ -58,6 +58,7 @@ for (const depth of DEPTHS) {
   // Collect on-screen text regions and their own colours first.
   const targets = await page.evaluate((selectors) => {
     const out = [];
+    const headerBottom = document.querySelector('header')?.getBoundingClientRect().bottom ?? 0;
     for (const selector of selectors) {
       for (const el of document.querySelectorAll(selector)) {
         const text = (el.textContent || '').trim();
@@ -79,6 +80,9 @@ for (const depth of DEPTHS) {
         const r = el.getBoundingClientRect();
         if (r.width < 8 || r.height < 6) continue;
         if (r.bottom < 0 || r.top > window.innerHeight) continue;
+        const visibleTop = Math.max(headerBottom + 4, r.y + 2);
+        const visibleBottom = Math.min(window.innerHeight - 4, r.bottom - 2);
+        if (visibleBottom <= visibleTop) continue;
         const cs = getComputedStyle(el);
         if (cs.visibility === 'hidden' || +cs.opacity < 0.5) continue;
         const size = parseFloat(cs.fontSize);
@@ -96,9 +100,9 @@ for (const depth of DEPTHS) {
            */
           rect: {
             x: r.x + 2,
-            y: Math.max(0, r.y + 2),
+            y: visibleTop,
             width: Math.max(1, r.width - 4),
-            height: Math.max(1, r.height - 4),
+            height: visibleBottom - visibleTop,
           },
         });
       }
