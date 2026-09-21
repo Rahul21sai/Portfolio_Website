@@ -1,11 +1,15 @@
 import { motion } from 'framer-motion';
-import { caseStudies } from '../../data/caseStudies';
+import { caseStudies, type CaseStudySlug } from '../../data/caseStudies';
 import { revealFrom, revealUp, staggerGroup, inView } from '../../design/motion';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { ProjectFigure } from '../ui/ProjectFigure';
 import { SectionHead } from '../ui/MonoLabel';
 
-export function FlagshipWork() {
+export function FlagshipWork({
+  openCaseStudy,
+}: {
+  openCaseStudy: (slug: CaseStudySlug, opener: HTMLElement) => void;
+}) {
   const reduce = useReducedMotion();
 
   return (
@@ -80,6 +84,15 @@ export function FlagshipWork() {
                   >
                     {study.outcome}
                   </motion.p>
+                  <motion.button
+                    type="button"
+                    data-open-case-study={study.slug}
+                    onClick={(event) => openCaseStudy(study.slug, event.currentTarget)}
+                    variants={revealUp(reduce, 10)}
+                    className="mt-7 border border-line-strong px-5 py-3 font-mono text-label uppercase text-bone transition-colors duration-micro hover:border-amber hover:text-amber"
+                  >
+                    Read case study
+                  </motion.button>
                   {(study.project.repo || study.project.demo) && (
                     <motion.div
                       variants={revealUp(reduce, 10)}

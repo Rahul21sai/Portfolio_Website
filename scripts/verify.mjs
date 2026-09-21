@@ -806,6 +806,119 @@ for (const vp of [
   await page.close();
 }
 
+// ---------------------------------------------------- case-study route and modal
+{
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  const opener = page.locator('[data-open-case-study="aem-orchestrator"]');
+  const openerCount = await opener.count();
+  record('flagship exposes a case-study opener', openerCount === 1, `${openerCount} found`);
+
+  if (openerCount === 1) {
+    await opener.scrollIntoViewIfNeeded();
+    const beforeY = await page.evaluate(() => window.scrollY);
+    await opener.click();
+    await page.waitForFunction(
+      () => document.querySelector('dialog[data-case-study-panel]')?.open === true
+    );
+
+    const opened = await page.evaluate(() => ({
+      hash: location.hash,
+      title: document.querySelector('dialog[open] h2')?.textContent?.trim(),
+      focusedInside: !!document.activeElement?.closest('dialog[open]'),
+      stopped: document.documentElement.classList.contains('lenis-stopped'),
+    }));
+    record(
+      'case-study opener updates the hash, opens a modal and locks scroll',
+      opened.hash === '#case-study/aem-orchestrator' &&
+        opened.title === 'AEM Orchestrator' &&
+        opened.focusedInside &&
+        opened.stopped,
+      JSON.stringify(opened)
+    );
+
+    await page.locator('dialog[open] [data-close-case-study]').focus();
+    await page.keyboard.press('Shift+Tab');
+    const wrapped = await page.evaluate(() => !!document.activeElement?.closest('dialog[open]'));
+    record('case-study panel traps keyboard focus', wrapped);
+
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(
+      () => document.querySelector('dialog[data-case-study-panel]')?.open !== true
+    );
+    const closed = await page.evaluate(() => ({
+      hash: location.hash,
+      stopped: document.documentElement.classList.contains('lenis-stopped'),
+      focus: document.activeElement?.getAttribute('data-open-case-study'),
+      y: window.scrollY,
+    }));
+    record(
+      'Escape closes the panel, unlocks scroll and restores context',
+      closed.hash !== '#case-study/aem-orchestrator' &&
+        !closed.stopped &&
+        closed.focus === 'aem-orchestrator' &&
+        Math.abs(closed.y - beforeY) < 4,
+      JSON.stringify(closed)
+    );
+
+    await page.click('[data-open-case-study="reviewmind"]');
+    await page.waitForFunction(() => location.hash === '#case-study/reviewmind');
+    await page.goBack();
+    await page.waitForFunction(
+      () => document.querySelector('dialog[data-case-study-panel]')?.open !== true
+    );
+    await page.goForward();
+    await page.waitForFunction(
+      () =>
+        location.hash === '#case-study/reviewmind' &&
+        document.querySelector('dialog[data-case-study-panel]')?.open === true
+    );
+    record(
+      'browser Back and Forward close and reopen the case study',
+      (await page.locator('dialog[open] h2').textContent())?.trim() === 'ReviewMind'
+    );
+  } else {
+    record('case-study opener updates the hash, opens a modal and locks scroll', false, 'opener missing');
+    record('case-study panel traps keyboard focus', false, 'opener missing');
+    record('Escape closes the panel, unlocks scroll and restores context', false, 'opener missing');
+    record('browser Back and Forward close and reopen the case study', false, 'opener missing');
+  }
+
+  await page.close();
+}
+
+{
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(`${URL}#case-study/reviewmind`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(300);
+  const direct = await page.evaluate(() => ({
+    title: document.querySelector('dialog[open] h2')?.textContent?.trim(),
+    open: document.querySelector('dialog[data-case-study-panel]')?.open === true,
+  }));
+  record(
+    'direct case-study hashes open the requested study',
+    direct.open && direct.title === 'ReviewMind',
+    JSON.stringify(direct)
+  );
+  await page.close();
+}
+
+{
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(`${URL}#case-study/not-real`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(300);
+  const invalid = await page.evaluate(() => ({
+    hash: location.hash,
+    open: document.querySelector('dialog[data-case-study-panel]')?.open === true,
+  }));
+  record(
+    'invalid case-study hashes fail closed',
+    invalid.hash === '#work' && !invalid.open,
+    JSON.stringify(invalid)
+  );
+  await page.close();
+}
+
 await browser.close();
 
 const failed = results.filter((r) => !r.pass);

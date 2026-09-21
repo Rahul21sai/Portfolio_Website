@@ -39,6 +39,13 @@ export function scrollToTop() {
   else window.scrollTo({ top: 0, behavior: fallbackBehavior() });
 }
 
+/** Restores the exact reading position after dismissing a modal layer. */
+export function restoreScrollPosition(top: number) {
+  setScrollLocked(false);
+  if (instance) instance.scrollTo(top, { immediate: true });
+  else window.scrollTo({ top, behavior: 'auto' });
+}
+
 /** Locks the page while the mobile menu overlay is open. */
 export function setScrollLocked(locked: boolean) {
   if (!instance) {

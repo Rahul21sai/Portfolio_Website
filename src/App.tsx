@@ -9,7 +9,9 @@ import { Now } from './components/sections/Now';
 import { Capabilities } from './components/sections/Capabilities';
 import { Recognition } from './components/sections/Recognition';
 import { Contact } from './components/sections/Contact';
+import { CaseStudyPanel } from './components/case-study/CaseStudyPanel';
 import { useIsBelowDesktop } from './hooks/useMediaQuery';
+import { useCaseStudyRoute } from './hooks/useCaseStudyRoute';
 import { startScrollSignal } from './design/scrollSignal';
 import './design/tokens.css';
 
@@ -34,6 +36,7 @@ const OrchestrationGraph = lazy(() =>
  */
 export default function App() {
   const belowDesktop = useIsBelowDesktop();
+  const { activeCaseStudy, openCaseStudy, closeCaseStudy } = useCaseStudyRoute();
 
   useEffect(() => startScrollSignal(), []);
 
@@ -50,7 +53,7 @@ export default function App() {
       <Nav />
       <main className="relative z-10">
         <Hero />
-        <FlagshipWork />
+        <FlagshipWork openCaseStudy={openCaseStudy} />
         <ProjectLab />
         <Now />
         <Capabilities />
@@ -58,6 +61,7 @@ export default function App() {
         <Contact />
       </main>
       <Footer />
+      <CaseStudyPanel study={activeCaseStudy} onClose={closeCaseStudy} />
       <div className="grain" aria-hidden="true" />
     </SmoothScroll>
   );

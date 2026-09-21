@@ -180,6 +180,86 @@
     }
   }
 
+  .case-study-dialog {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    max-width: none;
+    height: 100vh;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    background: transparent;
+    color: var(--ash);
+  }
+
+  .case-study-dialog::backdrop {
+    background: rgb(8 8 10 / 0.86);
+    backdrop-filter: blur(8px);
+  }
+
+  .case-study-shell {
+    min-height: 100%;
+    max-height: 100dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--ink);
+    padding: 7rem theme('spacing.gutter') 6rem;
+  }
+
+  .case-study-content {
+    width: 100%;
+    max-width: 64rem;
+    margin-inline: auto;
+  }
+
+  .case-study-close {
+    position: fixed;
+    top: 1.25rem;
+    right: theme('spacing.gutter');
+    z-index: 2;
+    min-width: 3rem;
+    min-height: 3rem;
+    border: 1px solid rgb(244 241 234 / 0.16);
+    background: rgb(8 8 10 / 0.92);
+    color: var(--bone);
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    transition: color var(--d-micro) var(--quad-out),
+      border-color var(--d-micro) var(--quad-out);
+  }
+
+  .case-study-close:hover {
+    border-color: var(--amber);
+    color: var(--amber);
+  }
+
+  .diagram-line {
+    fill: none;
+    stroke: rgb(138 134 129 / 0.6);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .diagram-node {
+    fill: var(--raise);
+    stroke: rgb(244 241 234 / 0.2);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .diagram-index {
+    fill: var(--amber);
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+  }
+
   /*
    * The persistent WebGL layer. Fixed behind all content, pointer-events off so
    * it can never intercept a click.
