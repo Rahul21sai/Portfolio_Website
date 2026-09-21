@@ -153,22 +153,29 @@ async function drawRate(page, ms = 1200) {
   await page.close();
 }
 
-// --------------------------------------------- reduced motion: static frame
+// -------------------------------------- reduced motion: authored static fallback
 {
   const page = await browser.newPage({
     viewport: { width: 1440, height: 900 },
     reducedMotion: 'reduce',
   });
   await instrumentDrawCalls(page);
+  const heavyRequests = [];
+  page.on('request', (request) => {
+    if (/(@react-three|three\.module|\/three\.js|OrchestrationGraph\.tsx|\/BuildEngine\.tsx)/i.test(request.url())) {
+      heavyRequests.push(request.url());
+    }
+  });
   await page.goto(URL, { waitUntil: 'networkidle' });
-  await page.waitForSelector('canvas', { timeout: 15000 });
-  await page.waitForTimeout(1800);
-
-  const total = await page.evaluate(() => window.__draws);
+  await page.waitForTimeout(1200);
+  const state = await page.evaluate(() => ({
+    canvases: document.querySelectorAll('canvas').length,
+    fallbacks: document.querySelectorAll('[data-build-fallback]').length,
+  }));
   record(
-    'reduced motion still paints one static frame',
-    total > 0,
-    `${total} draw calls (a blank canvas would be 0)`
+    'reduced motion uses the authored static Build Engine',
+    state.canvases === 0 && state.fallbacks === 1,
+    `${state.canvases} canvases, ${state.fallbacks} fallbacks`
   );
 
   const rate = await drawRate(page, 1500);
@@ -176,6 +183,11 @@ async function drawRate(page, ms = 1200) {
     'prefers-reduced-motion holds the scene still',
     rate === 0,
     `${rate} draw calls/1.5s after settling`
+  );
+  record(
+    'reduced motion does not fetch the Three.js scene',
+    heavyRequests.length === 0,
+    heavyRequests.slice(0, 2).join(' | ') || 'no heavy scene requests'
   );
 
   const contentVisible = await page.evaluate(() => {
@@ -731,14 +743,39 @@ async function drawRate(page, ms = 1200) {
   await page.setViewportSize({ width: 900, height: 900 });
   await page.waitForTimeout(1200);
   const belowRate = await drawRate(page);
-  const canvases = await page.evaluate(() => document.querySelectorAll('canvas').length);
+  const below = await page.evaluate(() => ({
+    canvases: document.querySelectorAll('canvas').length,
+    fallbacks: document.querySelectorAll('[data-build-fallback]').length,
+  }));
 
   record(
-    'canvas unmounts and stops rendering below lg',
-    belowRate < 5 && canvases === 0,
-    `${belowRate} draws/s, ${canvases} canvas elements`
+    'canvas unmounts and falls back below lg',
+    belowRate < 5 && below.canvases === 0 && below.fallbacks === 1,
+    `${belowRate} draws/s, ${below.canvases} canvases, ${below.fallbacks} fallbacks`
   );
 
+  await page.close();
+}
+
+// Loading at a mobile width must never request the lazy Three/R3F module.
+{
+  const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
+  const heavyRequests = [];
+  page.on('request', (request) => {
+    if (/(@react-three|three\.module|\/three\.js|OrchestrationGraph\.tsx|\/BuildEngine\.tsx)/i.test(request.url())) {
+      heavyRequests.push(request.url());
+    }
+  });
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  const state = await page.evaluate(() => ({
+    canvases: document.querySelectorAll('canvas').length,
+    fallbacks: document.querySelectorAll('[data-build-fallback]').length,
+  }));
+  record(
+    'mobile uses the static engine without fetching Three.js',
+    state.canvases === 0 && state.fallbacks === 1 && heavyRequests.length === 0,
+    `${state.canvases} canvases, ${state.fallbacks} fallbacks, ${heavyRequests.length} heavy requests`
+  );
   await page.close();
 }
 
@@ -768,6 +805,67 @@ for (const vp of [
     `CTA bottom ${m.ctaBottom} / viewport ${m.vh}, h1 ${m.fontSize}px`
   );
 
+  await page.close();
+}
+
+// The live engine exposes the same semantic phase map used by the visible state
+// label and the deterministic geometry interpolation.
+{
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  const engineCount = await page.locator('[data-build-engine]').count();
+  record('desktop renders the semantic Build Engine', engineCount === 1, `${engineCount} found`);
+
+  if (engineCount === 1) {
+    const samples = [];
+    for (const [progress, expected] of [
+      [0.05, 'specify'],
+      [0.3, 'reason'],
+      [0.6, 'build'],
+      [0.9, 'ship'],
+    ]) {
+      await page.evaluate((value) => {
+        const max = document.documentElement.scrollHeight - innerHeight;
+        scrollTo(0, max * value);
+      }, progress);
+      await page.waitForTimeout(900);
+      samples.push({
+        expected,
+        actual: await page.locator('[data-build-engine]').getAttribute('data-build-phase'),
+      });
+    }
+    record(
+      'Build Engine follows the approved four-phase map',
+      samples.every((sample) => sample.actual === sample.expected),
+      JSON.stringify(samples)
+    );
+  } else {
+    record('Build Engine follows the approved four-phase map', false, 'engine missing');
+  }
+  await page.close();
+}
+
+// A failed WebGL capability check must never leave an empty or crashing hero.
+{
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      if (String(type).startsWith('webgl')) return null;
+      return original.call(this, type, ...args);
+    };
+  });
+  await page.goto(URL, { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(1200);
+  const state = await page.evaluate(() => ({
+    canvases: document.querySelectorAll('canvas').length,
+    fallbacks: document.querySelectorAll('[data-build-fallback]').length,
+  }));
+  record(
+    'WebGL failure renders the authored static Build Engine',
+    state.canvases === 0 && state.fallbacks === 1,
+    `${state.canvases} canvases, ${state.fallbacks} fallbacks`
+  );
   await page.close();
 }
 
