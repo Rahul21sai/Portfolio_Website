@@ -1214,6 +1214,33 @@ for (const vp of [
   await page.close();
 }
 
+// ------------------------------------------------------------ metadata contract
+{
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  const metadata = await page.evaluate(() => ({
+    title: document.title,
+    description: document.querySelector('meta[name="description"]')?.getAttribute('content'),
+    ogTitle: document.querySelector('meta[property="og:title"]')?.getAttribute('content'),
+    ogAlt: document.querySelector('meta[property="og:image:alt"]')?.getAttribute('content'),
+    h1: document.querySelector('h1 .sr-only')?.textContent?.trim(),
+  }));
+  const expectedTitle = 'Naga Sai Rahul Vudumula — AI Systems & Software Engineering';
+  const expectedDescription =
+    'Application Developer in Bengaluru building LLM-powered developer tooling, Java/AEM platforms and agent workflows. Explore selected AI and SDE case studies.';
+  record(
+    'metadata matches the approved Build Engine positioning',
+    metadata.title === expectedTitle &&
+      metadata.ogTitle === expectedTitle &&
+      metadata.description === expectedDescription &&
+      metadata.ogAlt ===
+        'Naga Sai Rahul Vudumula — I build AI systems that turn specifications into shipped software.' &&
+      metadata.h1 === 'I build AI systems that turn specifications into shipped software.',
+    JSON.stringify(metadata)
+  );
+  await page.close();
+}
+
 await browser.close();
 
 const failed = results.filter((r) => !r.pass);

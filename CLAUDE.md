@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Single-page portfolio for Rahul (Naga Sai Rahul Vudumula) — Application Developer at IBM on the IBM.com AEM platform. **Vite + React 18 + TypeScript + Tailwind**, Framer Motion for animation, Lenis for smooth scroll, one React Three Fiber scene. Deployed to Vercel; `main` is production.
 
-The design language is **editorial**: typography-led, near-monochrome ink with a single amber accent, asymmetric layouts, generous negative space. It replaced a templated dark-neon glassmorphism build in August 2026. The full rationale is in `docs/superpowers/specs/2026-08-29-portfolio-redesign-design.md`.
+The design language is **Build Engine editorial**: typography-led, near-monochrome ink with one amber signal, asymmetric layouts, authored project schematics and one phase-driven spatial system. The approved rationale is in `docs/superpowers/specs/2026-09-21-build-engine-portfolio-design.md`.
 
 ## Commands
 
@@ -14,15 +14,15 @@ The design language is **editorial**: typography-led, near-monochrome ink with a
 npm run dev       # Vite dev server → http://localhost:5173
 npm run build     # tsc type-check THEN vite build → dist/
 npm run lint      # eslint on ts/tsx, --max-warnings 0 (zero tolerance)
-npm run verify    # 56 end-to-end browser checks (dev server must be running)
-npm run capture   # regenerate public/og.png, project art, .preview/ screenshots
+npm run verify    # 78 end-to-end browser checks (dev server must be running)
+npm run capture -- --site-only # regenerate OG + review captures without external demos
 npm run measure   # measured contrast of every text run over the WebGL scene
 npm run preview   # serve the production build
 ```
 
 **There is no unit-test runner** — no Jest, no Vitest, no test files. Don't claim tests pass. The gate is `npm run build` + `npm run lint` + `npm run verify`.
 
-`npm run verify` (`scripts/verify.mjs`) drives a real Chrome/Edge via `playwright-core` — **56 checks**, and the only thing that catches the regressions this codebase keeps producing: horizontal overflow per breakpoint, the hero under the fixed navbar, a frozen or runaway WebGL scene, dead mobile navigation, a stuck scroll lock, unlabelled form fields, and Tailwind's `#e5e7eb` preflight border leaking through.
+`npm run verify` (`scripts/verify.mjs`) drives a real Chrome/Edge via `playwright-core` — **78 checks** covering horizontal overflow, hero bounds, phase mapping, draw-call gating, mobile/reduced-motion non-fetch, WebGL fallback, case-study history/focus/scroll behavior, project-media fallback, intercepted contact states, metadata, contrast and navigation.
 
 Two lessons baked into that file, both learned the hard way:
 
@@ -37,7 +37,7 @@ Three things that probe gets right, each of which produced a wrong answer first:
 
 - **Hide glyphs, not containers.** `visibility: hidden` on `main` also hides the `.readable` scrims, which are its descendants, so the probe measured a scene with no scrim and reported failures the page didn't have. It sets `color: transparent` instead.
 - **Percentiles over contrast, not luminance.** Contrast is not monotonic in background luminance — it bottoms out where the background matches the text and rises past it — so a luminance percentile reports a healthy number while the true worst case sits mid-range.
-- **Inset the sample rect by 2px.** Otherwise an element's own 1px border is sampled as though it were background behind the glyphs, which unfairly failed the bordered tech tags.
+- **Inset the sample rect by 2px and clip below the fixed header.** Otherwise an element's own border or text already occluded by the 80px header is sampled as normal reading background.
 
 There is also a coverage guard asserting the probe still matches ≥25 regions including a heading; when the depth list was trimmed as an optimisation it silently fell to 14 regions and 0 headings.
 
@@ -45,18 +45,19 @@ There is also a coverage guard asserting the probe still matches ≥25 regions i
 
 ## Architecture
 
-`index.html` → `src/main.tsx` → `src/App.tsx`. `App.tsx` is a flat composition root: `SmoothScroll` wraps `Nav`, a `<main>` of six sections in fixed order (Hero → Work → Now → Capabilities → Recognition → Contact), `Footer`, and a grain overlay. No router; navigation is anchor scrolling driven through Lenis.
+`index.html` → `src/main.tsx` → `src/App.tsx`. `App.tsx` composes eight sections in fixed order: Hero → Proof → Flagship Work → Project Lab → Engineering Story → Capabilities → Recognition → Contact. A hash-addressed native dialog provides deep case studies without a router or server rewrite.
 
 ```
 src/
   design/       tokens.css · motion.ts · scrollSignal.ts
   components/
-    canvas/     OrchestrationGraph.tsx — the single WebGL scene, lazy-loaded
-    sections/   Hero · Work · Now · Capabilities · Recognition · Contact
-    ui/         MonoLabel (+ SectionHead) · ProjectFigure · RevealText · CountUp
+    canvas/     BuildEngine · model · static fallback · error boundary
+    case-study/ modal panel · semantic content · architecture diagrams
+    sections/   Hero · Proof · FlagshipWork · ProjectLab · Story · Capabilities · Recognition · Contact
+    ui/         MonoLabel · ProjectVisual · RevealText · CountUp
     layout/     Nav · Footer · SmoothScroll · scroll.ts
-  data/         profile.ts · work.ts · credentials.ts
-  hooks/        useMediaQuery · useReducedMotion · useInView
+  data/         profile.ts · work.ts · caseStudies.ts · credentials.ts
+  hooks/        useMediaQuery · useReducedMotion · useInView · useCaseStudyRoute · useWebGLSupport
 ```
 
 `App.tsx` also mounts the WebGL layer as a **fixed sibling of `<main>`**, not inside the Hero, so one camera move spans the whole page.
@@ -71,6 +72,7 @@ All copy and facts live in `src/data/`. Sections read from it and rarely need ed
 |---|---|
 | `profile.ts` | Identity, hero statement, metrics, current role (`now`), prior roles, capabilities, contact |
 | `work.ts` | Projects — summary, detail, outcome, stack, links, image slot |
+| `caseStudies.ts` | Flagship problem, role, constraints, architecture, decisions, outcome, interview prompt |
 | `credentials.ts` | Publications, competition placements, certifications, education |
 
 Two rules that exist because breaking them shipped bugs:
@@ -120,9 +122,11 @@ Everything goes through `src/design/motion.ts` — three easing curves with dist
 
 Reveal variants translate elements from their resting position, which can push a full-width row past the viewport before it animates in. `main > section` carries `overflow-x: clip` in `tokens.css` to contain that; keep it.
 
-## The WebGL scene
+## The Build Engine
 
-`src/components/canvas/OrchestrationGraph.tsx` — six layers of instanced nodes receding along -Z with amber pulses on the edges, depicting the AEM Orchestrator's pipeline. Lazy-loaded via `React.lazy` in `App.tsx` so three.js (802KB) stays out of the critical path (~303KB), and never fetched at all below desktop.
+`src/components/canvas/BuildEngine.tsx` morphs one deterministic node system through Specify (0–0.18), Reason (0.18–0.42), Build (0.42–0.78) and Ship (0.78–1). `buildEngineModel.ts` owns those ranges and target interpolation. It is lazy-loaded so Three/R3F stays out of the critical path.
+
+`App.tsx` enters the lazy branch only on desktop when reduced motion is off and `useWebGLSupport` succeeds. Mobile, reduced motion, loading and WebGL failure render `StaticBuildEngine`; tests assert those paths have zero canvases and make no heavy scene requests.
 
 It is a **persistent fixed layer behind the entire page**, and scrolling dollies the camera through the graph. Scroll is read from `src/design/scrollSignal.ts` — a plain mutable object updated by one rAF-throttled listener — because reading scroll from React state would re-render the tree on every scroll event.
 
@@ -132,11 +136,11 @@ It runs at 0.88 opacity with **no positional mask**. An earlier version faded th
 
 Legibility is handled per-block by **`.readable`** instead — a near-opaque ink field behind the block, feathered by a *fixed* distance on every side and applied only from `lg` up (below that there is no scene, and its 36px overhang caused real horizontal scroll at 375px). Two details matter: a radial gradient is the wrong shape, because scaled to a tall column it leaves the bottom tech tags at ~1.5:1; and apply it to **small `ash` copy, not whole columns** — scrimming the Hero's entire text block flattened the graph into a dark rectangle, while the bone display type needs no protection at 3:1.
 
-Current worst measured contrast over the scene is ~4.95:1. **Run `npm run measure` after touching `.scene-layer` opacity, node brightness, or `.readable`.**
+Current worst sustained contrast over the scene is ~5.29:1. **Run `npm run measure` after touching `.scene-layer` opacity, node brightness, or `.readable`.**
 
-**Never set `frameloop="demand"` and animate from `useFrame` without calling `invalidate()`.** That combination froze all three of the previous scenes after roughly one frame — the "3D portfolio" was rendering stills, and `SkillsOrbit`'s ~30 labels all sat stacked at the canvas centre. Here `frameloop` is `'always'` only while in view and motion is allowed, otherwise `'demand'` with one explicit `invalidate()` for a single static frame.
+**Never set `frameloop="demand"` and animate from `useFrame` without calling `invalidate()`.** That combination froze the old scenes after roughly one frame. The live engine uses `'always'` only while in view and the tab is visible; otherwise it switches to `'demand'` and explicitly invalidates one settling frame.
 
-**Gate the canvas by unmounting it, never with CSS.** `Hero.tsx` renders it behind `{!belowDesktop && ...}`. A `display: none` container measures 0×0, and R3F guards its `configure()` call behind a non-zero size — so the `frameloop` prop change never reaches the store. A CSS-hidden canvas was measured still drawing **180 calls/sec into an invisible element, forever, and `prefers-reduced-motion` could not stop it**. Unmounting also releases the WebGL context.
+**Gate the canvas by conditional rendering, never with CSS.** A `display: none` container measures 0×0, R3F skips `configure()`, and the prior loop kept drawing into an invisible element. Resizing below desktop must unmount the canvas and replace it with the authored static fallback.
 
 Other invariants: pointer parallax is lerped from a **ref** inside `useFrame`, never React state; no axis gets both a continuous delta and a lerp (they cancel); geometries and materials are disposed on unmount; `dpr={[1, 2]}`.
 
@@ -149,11 +153,11 @@ There is exactly **one** `Canvas` in the app, and it is desktop-only.
 
 ## Project imagery
 
-`ProjectFigure` renders `project.image` when set, otherwise a generated cover: a deterministic abstract system diagram (nodes, edges, one amber node) keyed off the slug, echoing the hero scene. To use a real screenshot, add it to `public/work/` and set `image` — no layout changes needed. `scripts/capture.mjs` captures reachable live demos automatically.
+`ProjectVisual` gives each flagship a different architecture grammar: generation pipeline, review-learning loop, and grounded itinerary. ReviewMind layers its real capture beneath the diagram and falls back to the authored loop on image error. `ProjectFigure` is retained only as a compact generic utility.
 
 ## Contact form
 
-`Contact.tsx` POSTs JSON to a public Formspree endpoint (`contact.formspree`). No backend, no env vars, no server in this repo. It has a `_gotcha` honeypot. The submit control must stay a **single** `<button>` — the old markup nested one inside `MagneticButton`'s own button, letting Enter bypass the `disabled` guard and double-POST.
+`Contact.tsx` POSTs JSON to a public Formspree endpoint (`contact.formspree`). It has inline deterministic validation, a `_gotcha` honeypot, one submit button and a synchronous ref guard against duplicate events. Verification intercepts every Formspree request; automated checks must never transmit a real message.
 
 ## Deploy
 
@@ -168,4 +172,4 @@ Keep `vercel.json` to schema-valid keys only — no `_comment` or other unknown 
 - **`public/resume.pdf` does not exist.** Add it and set `contact.resume = '/resume.pdf'` to light up the download in the nav, mobile menu and contact section.
 - **The WanderlustAI demo returns HTTP 500.** `demo` is `null` for it until redeployed. ReviewMind works but cold-starts at ~30s on Render free tier.
 - Publication `url`s are `null` — no DOI or Scholar link has been supplied.
-- `public/og.png` is a generated artifact committed to the repo. Re-run `npm run capture` after changing the hero statement or `public/og.html`, or the share card will disagree with the site.
+- `public/og.png` is a generated artifact committed to the repo. Re-run `npm run capture -- --site-only` after changing the hero statement or `public/og.html`, or the share card will disagree with the site.

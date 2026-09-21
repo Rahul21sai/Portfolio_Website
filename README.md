@@ -1,8 +1,8 @@
 # Portfolio — Naga Sai Rahul Vudumula
 
-Single-page portfolio for an Application Developer at IBM working on the IBM.com Adobe Experience Manager platform.
+Recruiter-first portfolio for an Application Developer building AI systems, developer tooling and Java/AEM platforms in Bengaluru.
 
-Editorial, typography-led, near-monochrome with one accent. One WebGL scene — an orchestration graph depicting the AEM Orchestrator's behaviour — rather than decorative canvases.
+The interface is the **Build Engine**: one scroll-driven WebGL system that moves through Specify → Reason → Build → Ship, backed by authored SVG fallbacks for mobile, reduced motion and WebGL failure. Three flagship case studies show engineering decisions in depth; three smaller projects live in a compact Lab.
 
 **Live:** https://portfolio-website-rosy-nu.vercel.app
 
@@ -20,18 +20,22 @@ npm run dev       # dev server on http://localhost:5173
 npm run build     # tsc type-check, then vite build → dist/
 npm run preview   # serve the production build
 npm run lint      # eslint, --max-warnings 0
+npm run verify    # 78 real-browser behavior and accessibility checks
+npm run measure   # pixel contrast measured over the live WebGL scene
+npm run capture -- --site-only # regenerate OG + review captures, no external demos
 ```
 
-There is no test runner configured. `npm run build` is the type-check; treat it and `npm run lint` as the gate.
+There is no unit-test runner configured. The complete gate is `npm run build`, `npm run lint`, `npm run verify`, and `npm run measure` with a dev server running.
 
 ## Editing content
 
-All copy and facts live in three typed modules under `src/data/`. Section components read from them and rarely need touching.
+All public claims live in typed modules under `src/data/`. Section components read from them and rarely need touching.
 
 | File | Holds |
 |---|---|
 | `profile.ts` | Identity, hero statement, metrics, current role, prior roles, capabilities, contact, SEO strings |
 | `work.ts` | Projects — summary, detail, outcome, stack, links, image slot |
+| `caseStudies.ts` | Flagship problems, ownership, constraints, architecture, decisions and interview prompts |
 | `credentials.ts` | Publications, competition placements, certifications, education |
 
 Two conventions worth keeping:
@@ -45,11 +49,11 @@ Drop a PDF at `public/resume.pdf`, then set `resume: '/resume.pdf'` in `src/data
 
 ## Adding the share image
 
-`index.html` ships Open Graph and Twitter metadata without an image, so shared links render a card with title and description. To add the image, open `/og.html` in the dev server, screenshot the 1200×630 card to `public/og.png`, then add the `og:image` tags — instructions are in the comment at the top of that file.
+`public/og.html` is the source of the committed 1200×630 share card. After changing the hero statement, run `npm run capture -- --site-only` and visually inspect `public/og.png`.
 
 ## Project imagery
 
-`Project.image` is `null` for every entry, so `ProjectFigure` renders a generated cover: a technical grid, offset translucent panels and the project index in outlined mono, all deterministic from the slug. Drop a screenshot in `public/work/` and set `image` to its path to replace it — no layout changes needed.
+`ProjectVisual` gives each flagship its own authored architecture: the AEM generation pipeline, ReviewMind's feedback loop, and WanderlustAI's grounded itinerary. ReviewMind layers the live-product capture beneath its system diagram and automatically falls back to the authored diagram when the image fails.
 
 ## Design system
 
@@ -67,15 +71,21 @@ Motion lives in `src/design/motion.ts` — three easing curves with distinct job
 
 Component classes belong in `@layer components` in `tokens.css` so Tailwind utilities can override them. A bare `.separator { width: 100% }` once beat `w-32` and rendered every section rule at full container width.
 
-## The WebGL scene
+## The Build Engine
 
-`src/components/canvas/OrchestrationGraph.tsx`, lazy-loaded so three.js stays out of the critical path.
+`src/components/canvas/BuildEngine.tsx`, lazy-loaded so Three.js stays out of the critical path. `buildEngineModel.ts` owns deterministic targets and the four exact ranges: Specify 0–0.18, Reason 0.18–0.42, Build 0.42–0.78, Ship 0.78–1.
 
-`frameloop` is `'always'` only while the canvas is in view and motion is allowed; otherwise it is `'demand'` with a single explicit `invalidate()` for one static frame. **Never set `frameloop="demand"` and animate from `useFrame` without calling `invalidate()`** — that combination froze all three of the previous scenes after roughly one frame.
+The lazy branch is entered only on capable desktop with motion allowed. Mobile, reduced motion, loading and WebGL failure use `StaticBuildEngine` and never fetch Three/R3F. The live `frameloop` is `'always'` only while visible; otherwise it is `'demand'` with explicit `invalidate()`.
 
 Pointer parallax is lerped from a ref inside `useFrame`, never React state.
 
+## Case-study deep links
+
+Flagship buttons open a native modal dialog at `#case-study/<slug>`. Back/Forward, Escape, focus containment/restoration, exact scroll restoration, invalid slugs and Lenis locking are browser-tested. No router or Vercel catch-all rewrite is required.
+
 ## Docs
 
-- `docs/superpowers/specs/2026-08-29-portfolio-redesign-design.md` — the design spec this rebuild followed
+- `docs/superpowers/specs/2026-09-21-build-engine-portfolio-design.md` — approved Build Engine design
+- `docs/superpowers/plans/2026-09-21-build-engine-portfolio.md` — implementation and verification plan
+- `docs/superpowers/specs/2026-08-29-portfolio-redesign-design.md` — verified editorial baseline this build evolved
 - `docs/archive/` — superseded design-time documents, kept for history. They describe a stack that no longer matches the code.
