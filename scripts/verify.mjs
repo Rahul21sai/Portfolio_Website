@@ -87,7 +87,7 @@ for (const vp of VIEWPORTS) {
     `h1 top at ${m.heroTop}px`
   );
 
-  record(`${vp.name}  all 6 sections present`, m.sections === 6, `${m.sections} found`);
+  record(`${vp.name}  all 7 sections present`, m.sections === 7, `${m.sections} found`);
   record(`${vp.name}  no console errors`, errors.length === 0, errors.slice(0, 2).join(' | ') || 'clean');
 
   await page.close();
@@ -385,8 +385,11 @@ async function drawRate(page, ms = 1200) {
     const secs = [...document.querySelectorAll('main > section[id]')].map(
       (s) => parseFloat(getComputedStyle(s).scrollMarginTop) || 0
     );
-    const link = document.querySelector('#work a');
-    return { minSection: Math.min(...secs), link: parseFloat(getComputedStyle(link).scrollMarginTop) || 0 };
+    const focusable = document.querySelector('#work a, #work button');
+    return {
+      minSection: Math.min(...secs),
+      link: focusable ? parseFloat(getComputedStyle(focusable).scrollMarginTop) || 0 : 0,
+    };
   });
   record(
     'anchor targets clear the fixed header',
@@ -762,6 +765,42 @@ for (const vp of [
     `hero CTA above the fold at ${vp.name}`,
     m.ctaBottom !== null && m.ctaBottom <= m.vh,
     `CTA bottom ${m.ctaBottom} / viewport ${m.vh}, h1 ${m.fontSize}px`
+  );
+
+  await page.close();
+}
+
+// ----------------------------------------------------- project information architecture
+// The redesigned work narrative has three deep flagship studies and three
+// deliberately secondary Lab entries. This is a behavioral content contract,
+// not a count derived from the underlying data array.
+{
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(URL, { waitUntil: 'networkidle' });
+
+  const hierarchy = await page.evaluate(() => ({
+    flagships: [...document.querySelectorAll('[data-case-study-slug]')].map((el) =>
+      el.getAttribute('data-case-study-slug')
+    ),
+    lab: [...document.querySelectorAll('[data-lab-project]')].map((el) =>
+      el.getAttribute('data-lab-project')
+    ),
+    workHeading: document.querySelector('#work h2')?.textContent?.trim(),
+    labHeading: document.querySelector('#lab h2')?.textContent?.trim(),
+  }));
+
+  record(
+    'work is split into three flagship studies and three lab projects',
+    JSON.stringify(hierarchy.flagships) ===
+      JSON.stringify(['aem-orchestrator', 'reviewmind', 'wanderlust-ai']) &&
+      JSON.stringify(hierarchy.lab) ===
+        JSON.stringify(['pulseblr', 'gitguard', 'offline-rag']),
+    JSON.stringify(hierarchy)
+  );
+  record(
+    'work and lab have accessible headings',
+    hierarchy.workHeading === 'Selected work' && hierarchy.labHeading === 'Project lab',
+    `${hierarchy.workHeading ?? 'missing'} / ${hierarchy.labHeading ?? 'missing'}`
   );
 
   await page.close();
