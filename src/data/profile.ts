@@ -16,11 +16,10 @@ export const identity = {
   company: 'IBM',
   location: 'Bengaluru, India',
 
-  /** Hero statement. Specific and true — he ships tooling for the IBM.com platform. */
-  statement: 'I build the tooling that builds IBM.com',
-
+  statement: 'I build AI systems that turn specifications into shipped software.',
   lead:
-    'Application Developer on the IBM.com Adobe Experience Manager platform. I build LLM-powered developer tooling — code generation, automated builds and MCP integrations — that cut component development time by roughly 60%. Published AI researcher, and a frequent hackathon competitor.',
+    'Based in Bengaluru, I build LLM-powered developer tooling, Java/AEM platforms, and agent workflows. Published AI researcher and frequent hackathon competitor.',
+  availability: 'Open to SDE and AI engineering roles.',
 } as const;
 
 /**

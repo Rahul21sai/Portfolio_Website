@@ -1,19 +1,14 @@
 import { motion } from 'framer-motion';
 import { now, history, identity } from '../../data/profile';
-import { MonoLabel } from '../ui/MonoLabel';
-import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { revealUp, staggerGroup, inView } from '../../design/motion';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { MonoLabel, SectionHead } from '../ui/MonoLabel';
 
-/**
- * About and Experience merged. Opens with a prose lead rather than a centered
- * header, and uses a dated list instead of the glass-card timeline whose
- * two-column mode never rendered and left a pulsing dot on every card.
- */
-export function Now() {
+export function Story() {
   const reduce = useReducedMotion();
 
   return (
-    <section id="now" className="py-section">
+    <section id="story" className="py-section">
       <div className="shell">
         <motion.div
           variants={staggerGroup(reduce)}
@@ -22,9 +17,8 @@ export function Now() {
           viewport={inView}
           className="grid gap-x-12 gap-y-12 lg:grid-cols-12"
         >
-          {/* Left rail: the standing facts. */}
           <motion.div variants={revealUp(reduce, 14)} className="readable lg:col-span-4">
-            <MonoLabel as="h2" className="text-amber">02 · Now</MonoLabel>
+            <SectionHead index="03" title="Engineering story" />
             <dl className="mt-8 space-y-6">
               <div>
                 <dt className="font-mono text-label uppercase text-ash">Role</dt>
@@ -47,7 +41,6 @@ export function Now() {
             </dl>
           </motion.div>
 
-          {/* Right: prose lead, then the three threads of the work. */}
           <div className="readable lg:col-span-8">
             <motion.p
               variants={revealUp(reduce)}
@@ -57,7 +50,7 @@ export function Now() {
             </motion.p>
 
             <div className="mt-16 space-y-12">
-              {now.threads.map((thread, i) => (
+              {now.threads.map((thread, index) => (
                 <motion.div
                   key={thread.title}
                   variants={revealUp(reduce)}
@@ -65,7 +58,7 @@ export function Now() {
                 >
                   <div className="flex items-baseline gap-4 sm:col-span-4">
                     <span className="font-mono text-label uppercase text-amber">
-                      {String(i + 1).padStart(2, '0')}
+                      {String(index + 1).padStart(2, '0')}
                     </span>
                     <h3 className="text-bone">{thread.title}</h3>
                   </div>
@@ -74,7 +67,11 @@ export function Now() {
               ))}
             </div>
 
-            {/* Prior roles, deliberately compact. */}
+            <motion.p variants={revealUp(reduce)} className="mt-12 max-w-measure text-ash">
+              Based in Bengaluru, I compete in builder events because compressed timelines expose
+              the decisions that matter: what to automate, what to measure, and what to leave out.
+            </motion.p>
+
             <motion.div variants={revealUp(reduce)} className="mt-20">
               <MonoLabel>Previously</MonoLabel>
               <ul className="mt-8 space-y-8">

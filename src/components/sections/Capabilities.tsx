@@ -25,7 +25,7 @@ export function Capabilities() {
           viewport={inView}
         >
           <motion.div variants={revealUp(reduce, 12)}>
-            <MonoLabel as="h2" className="text-amber">03 · Capabilities</MonoLabel>
+            <MonoLabel as="h2" className="text-amber">04 · Capabilities</MonoLabel>
           </motion.div>
 
           <motion.p

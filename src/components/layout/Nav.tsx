@@ -9,7 +9,7 @@ import { ease, duration } from '../../design/motion';
 /** Every section is reachable. The old nav silently omitted Publications. */
 const LINKS = [
   { label: 'Work', hash: '#work' },
-  { label: 'Now', hash: '#now' },
+  { label: 'About', hash: '#story' },
   { label: 'Capabilities', hash: '#capabilities' },
   { label: 'Recognition', hash: '#recognition' },
   { label: 'Contact', hash: '#contact' },

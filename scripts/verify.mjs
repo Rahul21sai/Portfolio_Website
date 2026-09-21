@@ -87,7 +87,7 @@ for (const vp of VIEWPORTS) {
     `h1 top at ${m.heroTop}px`
   );
 
-  record(`${vp.name}  all 7 sections present`, m.sections === 7, `${m.sections} found`);
+  record(`${vp.name}  all 8 sections present`, m.sections === 8, `${m.sections} found`);
   record(`${vp.name}  no console errors`, errors.length === 0, errors.slice(0, 2).join(' | ') || 'clean');
 
   await page.close();
@@ -472,7 +472,7 @@ async function drawRate(page, ms = 1200) {
   await page.waitForTimeout(3000);
 
   const metrics = await page.evaluate(() =>
-    [...document.querySelectorAll('#hero dt')].map((dt) => ({
+    [...document.querySelectorAll('#proof dt')].map((dt) => ({
       // The sr-only span holds the authored value; the aria-hidden span animates.
       authored: dt.querySelector('.sr-only')?.textContent?.trim() ?? null,
       shown: dt.querySelector('[aria-hidden="true"]')?.textContent?.trim() ?? null,
@@ -497,7 +497,8 @@ async function drawRate(page, ms = 1200) {
   });
   record(
     'display heading reveal preserves its text',
-    !!heading.srOnly && heading.srOnly === 'I build the tooling that builds IBM.com',
+    !!heading.srOnly &&
+      heading.srOnly === 'I build AI systems that turn specifications into shipped software.',
     heading.srOnly ?? 'missing'
   );
 
@@ -801,6 +802,52 @@ for (const vp of [
     'work and lab have accessible headings',
     hierarchy.workHeading === 'Selected work' && hierarchy.labHeading === 'Project lab',
     `${hierarchy.workHeading ?? 'missing'} / ${hierarchy.labHeading ?? 'missing'}`
+  );
+
+  await page.close();
+}
+
+// -------------------------------------------------------- approved page composition
+{
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1200);
+
+  const composition = await page.evaluate(() => ({
+    order: [...document.querySelectorAll('main > section[id]')].map((element) => element.id),
+    h1:
+      document.querySelector('#hero h1 .sr-only')?.textContent?.trim() ??
+      document.querySelector('#hero h1')?.textContent?.replace(/\s+/g, ' ').trim(),
+    availability: document.querySelector('[data-availability]')?.textContent?.trim(),
+    proofCount: document.querySelectorAll('#proof dt').length,
+    heroMetrics: document.querySelectorAll('#hero dt').length,
+    storyHeading: document.querySelector('#story h2')?.textContent?.trim(),
+  }));
+
+  record(
+    'page follows the approved Build Engine information architecture',
+    JSON.stringify(composition.order) ===
+      JSON.stringify([
+        'hero',
+        'proof',
+        'work',
+        'lab',
+        'story',
+        'capabilities',
+        'recognition',
+        'contact',
+      ]),
+    JSON.stringify(composition.order)
+  );
+  record(
+    'hero uses the approved positioning and proof is separate',
+    composition.h1 ===
+      'I build AI systems that turn specifications into shipped software.' &&
+      composition.availability === 'Open to SDE and AI engineering roles.' &&
+      composition.proofCount === 4 &&
+      composition.heroMetrics === 0 &&
+      composition.storyHeading === 'Engineering story',
+    JSON.stringify(composition)
   );
 
   await page.close();

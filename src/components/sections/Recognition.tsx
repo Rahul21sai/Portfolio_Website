@@ -24,7 +24,7 @@ export function Recognition() {
           whileInView="visible"
           viewport={inView}
         >
-          <SectionHead index="04" title="Recognition" />
+          <SectionHead index="05" title="Recognition" />
         </motion.div>
 
         {/* Published work */}

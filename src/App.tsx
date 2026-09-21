@@ -3,9 +3,10 @@ import { SmoothScroll } from './components/layout/SmoothScroll';
 import { Nav } from './components/layout/Nav';
 import { Footer } from './components/layout/Footer';
 import { Hero } from './components/sections/Hero';
+import { Proof } from './components/sections/Proof';
 import { FlagshipWork } from './components/sections/FlagshipWork';
 import { ProjectLab } from './components/sections/ProjectLab';
-import { Now } from './components/sections/Now';
+import { Story } from './components/sections/Story';
 import { Capabilities } from './components/sections/Capabilities';
 import { Recognition } from './components/sections/Recognition';
 import { Contact } from './components/sections/Contact';
@@ -53,9 +54,10 @@ export default function App() {
       <Nav />
       <main className="relative z-10">
         <Hero />
+        <Proof />
         <FlagshipWork openCaseStudy={openCaseStudy} />
         <ProjectLab />
-        <Now />
+        <Story />
         <Capabilities />
         <Recognition />
         <Contact />
