@@ -63,6 +63,25 @@ def resolved(value):
     return value.get_object() if hasattr(value, "get_object") else value
 
 
+def contains_javascript_action(value, seen=None):
+    value = resolved(value)
+    if value is None:
+        return False
+    if seen is None:
+        seen = set()
+    identity = id(value)
+    if identity in seen:
+        return False
+    seen.add(identity)
+    if isinstance(value, dict):
+        if value.get("/S") == "/JavaScript":
+            return True
+        return any(contains_javascript_action(item, seen) for item in value.values())
+    if isinstance(value, (list, tuple)):
+        return any(contains_javascript_action(item, seen) for item in value)
+    return False
+
+
 assert PDF.exists(), f"resume missing: {PDF}"
 reader = PdfReader(str(PDF))
 assert len(reader.pages) == 1, f"expected one page, found {len(reader.pages)}"
@@ -83,6 +102,8 @@ root = resolved(reader.trailer["/Root"])
 assert root.get("/AcroForm") is None, "PDF must not contain forms"
 names = resolved(root.get("/Names", {}))
 assert not names or names.get("/JavaScript") is None, "PDF must not contain document JavaScript"
+assert not contains_javascript_action(root.get("/OpenAction")), "PDF must not contain catalog /OpenAction JavaScript"
+assert not contains_javascript_action(root.get("/AA")), "PDF must not contain catalog /AA JavaScript"
 
 urls = set()
 for annotation_ref in page.get("/Annots", []):
@@ -92,7 +113,10 @@ for annotation_ref in page.get("/Annots", []):
     assert action.get("/S") == "/URI", f"unexpected link action: {action.get('/S')}"
     urls.add(str(action["/URI"]))
 missing_urls = EXPECTED_URLS - urls
-assert not missing_urls, f"missing link annotations: {sorted(missing_urls)}"
+unexpected_urls = urls - EXPECTED_URLS
+assert urls == EXPECTED_URLS, (
+    f"link annotations differ; missing: {sorted(missing_urls)}; unexpected: {sorted(unexpected_urls)}"
+)
 
 media_box = page.mediabox
 width = float(media_box.width)
