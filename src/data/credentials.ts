@@ -52,19 +52,32 @@ export interface Placement {
   year: string;
 }
 
+export interface FeaturedPlacement {
+  result: string;
+  event: string;
+  project: string;
+  detail: string;
+  media: { src: string; alt: string };
+}
+
+export const featuredPlacement: FeaturedPlacement = {
+  result: '#17 / 3,062',
+  event: 'HackerRank Orchestrate · September 2026',
+  project: 'Buy or Wait?',
+  detail:
+    'A bounded LLM router selected evidence and explanations while a deterministic Python core owned every financial calculation across 250 expense scenarios, backed by 987 tests. Improved from #62 / 1,983 in August.',
+  media: {
+    src: '/achievements/hackerrank-orchestrate-september-2026.webp',
+    alt: 'HackerRank Orchestrate September 2026 certificate showing final rank 17 of 3,062.',
+  },
+};
+
 /**
  * Framed as placements, not "wins" — none was a first-place finish, and the
  * previous "Hackathon Wins: 2" counter was both wrong and weaker than the
  * actual record.
  */
 export const placements: Placement[] = [
-  {
-    result: '#62 / 1,983',
-    event: 'HackerRank Orchestrate',
-    detail: 'A hybrid notification router splitting work across Claude Sonnet and Gemini.',
-    project: null,
-    year: '2026',
-  },
   {
     result: '6th place',
     event: 'Google PromptWars · Hack2Skill × Google for Developers',
@@ -88,20 +101,73 @@ export const placements: Placement[] = [
   },
 ];
 
-export interface Certification {
+export interface Credential {
   name: string;
   issuer: string;
   score: string | null;
-  status: 'held' | 'pursuing';
+  date?: string;
+  status: 'held';
 }
 
-export const certifications: Certification[] = [
+export const credentials: Credential[] = [
   { name: 'AEM Sites Developer (ADO-E128)', issuer: 'Adobe', score: '90%', status: 'held' },
   { name: 'Cloud Practitioner', issuer: 'AWS', score: null, status: 'held' },
-  { name: 'Generative & Agentic AI Foundation', issuer: 'IBM', score: null, status: 'held' },
-  { name: 'Garage Essentials', issuer: 'IBM', score: null, status: 'held' },
-  { name: 'Enterprise Design Thinking Practitioner', issuer: 'IBM', score: null, status: 'held' },
-  { name: 'Developer — Foundations', issuer: 'Anthropic', score: null, status: 'pursuing' },
+  {
+    name: 'Generative & Agentic AI Foundation',
+    issuer: 'IBM',
+    score: null,
+    date: 'Valid through Dec 15 2026',
+    status: 'held',
+  },
+  {
+    name: 'Garage Essentials',
+    issuer: 'IBM',
+    score: null,
+    date: 'Issued Jan 11 2026',
+    status: 'held',
+  },
+  {
+    name: 'Enterprise Design Thinking Practitioner',
+    issuer: 'IBM',
+    score: null,
+    date: 'Issued Jan 11 2026',
+    status: 'held',
+  },
+  {
+    name: '2026 IBMer watsonx Challenge',
+    issuer: 'IBM',
+    score: null,
+    date: 'Issued Jul 28 2026',
+    status: 'held',
+  },
+  {
+    name: 'Claude Certified Architect — Professional',
+    issuer: 'Anthropic',
+    score: null,
+    date: 'Valid through Sep 6 2027',
+    status: 'held',
+  },
+  {
+    name: 'Claude Certified Architect — Foundations',
+    issuer: 'Anthropic',
+    score: null,
+    date: 'Valid through Sep 20 2027',
+    status: 'held',
+  },
+  {
+    name: 'Claude Certified Developer — Foundations',
+    issuer: 'Anthropic',
+    score: null,
+    date: 'Valid through Aug 15 2027',
+    status: 'held',
+  },
+  {
+    name: 'Claude Certified Associate — Foundations',
+    issuer: 'Anthropic',
+    score: null,
+    date: 'Valid through Aug 16 2027',
+    status: 'held',
+  },
 ];
 
 export const education = {

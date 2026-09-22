@@ -24,7 +24,7 @@ export function Capabilities() {
           whileInView="visible"
           viewport={inView}
         >
-          <motion.div variants={revealUp(reduce, 12)}>
+          <motion.div variants={revealUp(reduce, 12)} className="readable">
             <MonoLabel as="h2" className="text-amber">04 · Capabilities</MonoLabel>
           </motion.div>
 
@@ -56,7 +56,7 @@ export function Capabilities() {
 
           <motion.p
             variants={revealUp(reduce, 10)}
-            className="mt-14 font-mono text-label uppercase text-ash"
+            className="readable mt-14 font-mono text-label uppercase text-ash"
           >
             {total} technologies across {capabilities.length} disciplines
           </motion.p>

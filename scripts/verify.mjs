@@ -1527,6 +1527,112 @@ for (const vp of [
   await page.close();
 }
 
+// ------------------------------------- verified achievement and credentials
+{
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  await page.locator('#recognition').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(900);
+
+  const content = await page.evaluate(() => {
+    const featured = document.querySelector('[data-featured-achievement]');
+    return {
+      proof: [...document.querySelectorAll('#proof dl > div')].map((node) => ({
+        value: node.querySelector('dt .sr-only')?.textContent?.trim(),
+        label: node.querySelector('dd:nth-of-type(1)')?.textContent?.trim(),
+        detail: node.querySelector('dd:nth-of-type(2)')?.textContent?.trim(),
+      })),
+      result: featured?.querySelector('[data-achievement-result]')?.textContent?.trim(),
+      event: featured?.querySelector('[data-achievement-event]')?.textContent?.trim(),
+      project: featured?.querySelector('[data-achievement-project]')?.textContent?.trim(),
+      detail: featured?.querySelector('[data-achievement-detail]')?.textContent?.replace(/\s+/g, ' ').trim(),
+      links: featured?.querySelectorAll('a').length ?? -1,
+      imageAlt: featured?.querySelector('img')?.getAttribute('alt'),
+      imageSrc: featured?.querySelector('img')?.getAttribute('src'),
+      placements: [...document.querySelectorAll('[data-placement-result]')].map((node) =>
+        node.textContent?.trim()
+      ),
+      credentialHeading: document.querySelector('[data-credentials-heading]')?.textContent?.trim(),
+      credentials: [...document.querySelectorAll('[data-credential]')].map((node) => ({
+        name: node.getAttribute('data-credential'),
+        text: node.textContent?.replace(/\s+/g, ' ').trim(),
+      })),
+      body: document.body.textContent?.replace(/\s+/g, ' ') ?? '',
+    };
+  });
+
+  record(
+    'September HackerRank proof and featured architecture are exact',
+    content.proof.some((item) =>
+      JSON.stringify(item) ===
+        JSON.stringify({
+          value: '#17',
+          label: 'of 3,062 · HackerRank Orchestrate',
+          detail: 'September 2026 · top 1%',
+        })
+    ) &&
+      content.result === '#17 / 3,062' &&
+      content.event === 'HackerRank Orchestrate · September 2026' &&
+      content.project === 'Buy or Wait?' &&
+      content.detail ===
+        'A bounded LLM router selected evidence and explanations while a deterministic Python core owned every financial calculation across 250 expense scenarios, backed by 987 tests. Improved from #62 / 1,983 in August.' &&
+      content.links === 0 &&
+      content.imageAlt ===
+        'HackerRank Orchestrate September 2026 certificate showing final rank 17 of 3,062.' &&
+      content.imageSrc === '/achievements/hackerrank-orchestrate-september-2026.webp',
+    JSON.stringify(content)
+  );
+
+  const requiredCredentials = [
+    'AEM Sites Developer (ADO-E128)',
+    'Cloud Practitioner',
+    'Generative & Agentic AI Foundation',
+    'Garage Essentials',
+    'Enterprise Design Thinking Practitioner',
+    '2026 IBMer watsonx Challenge',
+    'Claude Certified Architect — Professional',
+    'Claude Certified Architect — Foundations',
+    'Claude Certified Developer — Foundations',
+    'Claude Certified Associate — Foundations',
+  ];
+  record(
+    'Recognition renders ten held credentials with verified dates',
+    content.credentialHeading === 'Credentials' &&
+      JSON.stringify(content.credentials.map((item) => item.name)) ===
+        JSON.stringify(requiredCredentials) &&
+      content.credentials.every((item) => !item.text?.includes('In progress')) &&
+      content.credentials.some((item) => item.text?.includes('Valid through Sep 6 2027')) &&
+      content.credentials.some((item) => item.text?.includes('Issued Jul 28 2026')),
+    JSON.stringify(content.credentials)
+  );
+
+  record(
+    'remaining placements exclude a standalone August row and stale rank claims',
+    JSON.stringify(content.placements) ===
+      JSON.stringify(['6th place', 'Top 1,000', '96.69 / 100']) &&
+      !content.body.includes('#62 / 15,000+') &&
+      !content.body.includes('#62 / 1,983 HackerRank Orchestrate'),
+    JSON.stringify(content.placements)
+  );
+  await page.close();
+}
+
+{
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.route('**/achievements/hackerrank-orchestrate-september-2026.webp', (route) =>
+    route.abort()
+  );
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  await page.locator('[data-featured-achievement]').scrollIntoViewIfNeeded();
+  const fallback = await page
+    .locator('[data-achievement-fallback]')
+    .waitFor({ state: 'visible', timeout: 5000 })
+    .then(() => 1)
+    .catch(() => 0);
+  record('failed achievement media renders its authored certificate frame', fallback === 1, `${fallback} fallbacks`);
+  await page.close();
+}
+
 await browser.close();
 
 const failed = results.filter((r) => !r.pass);

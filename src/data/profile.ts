@@ -29,7 +29,7 @@ export const identity = {
  */
 export const metrics = [
   { value: '60%', label: 'Less time per AEM component', detail: 'AI-powered AEM Orchestrator, IBM' },
-  { value: '#62', label: 'of 1,983 · HackerRank Orchestrate', detail: 'August 2026 edition' },
+  { value: '#17', label: 'of 3,062 · HackerRank Orchestrate', detail: 'September 2026 · top 1%' },
   { value: '90.2%', label: 'FER2013 accuracy', detail: 'Best Paper Award, ICOECA 2024' },
   { value: '8.98', label: 'CGPA · B.Tech CSE (AI/ML)', detail: 'VIT-AP, class of 2025' },
 ] as const;
