@@ -1686,6 +1686,37 @@ for (const vp of [
   await page.close();
 }
 
+// ------------------------------------------------ public resume delivery
+{
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  const controls = await page.evaluate(() => ({
+    nav: document.querySelectorAll('header a[href="/resume.pdf"][download]').length,
+    contact: document.querySelectorAll('#contact a[href="/resume.pdf"][download]').length,
+    footer: document.querySelectorAll('footer a[href="/resume.pdf"][download]').length,
+  }));
+  const pdf = await page.request.get(new globalThis.URL('/resume.pdf', URL).href);
+  const body = await pdf.body();
+  record(
+    'desktop Nav, Contact, and Footer expose the verified resume',
+    JSON.stringify(controls) === JSON.stringify({ nav: 1, contact: 1, footer: 1 }) &&
+      pdf.ok() &&
+      pdf.headers()['content-type']?.startsWith('application/pdf') &&
+      body.subarray(0, 5).toString() === '%PDF-',
+    JSON.stringify({ controls, status: pdf.status(), type: pdf.headers()['content-type'] })
+  );
+  await page.close();
+}
+
+{
+  const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  await page.click('[aria-controls="mobile-menu"]');
+  const mobileResume = await page.locator('#mobile-menu a[href="/resume.pdf"][download]').count();
+  record('mobile menu exposes one verified resume control', mobileResume === 1, `${mobileResume} controls`);
+  await page.close();
+}
+
 await browser.close();
 
 const failed = results.filter((r) => !r.pass);

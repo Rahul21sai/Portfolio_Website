@@ -131,7 +131,7 @@ export const contact = {
    * Set to '/resume.pdf' once the file exists in public/. While null the
    * download control does not render, so no broken link ships.
    */
-  resume: null as string | null,
+  resume: '/resume.pdf' as string | null,
   formspree: 'https://formspree.io/f/xzdyynza',
 } as const;
 

@@ -33,6 +33,15 @@ export function Footer() {
             >
               LinkedIn
             </a>
+            {contact.resume && (
+              <a
+                href={contact.resume}
+                download
+                className="link-underline py-2.5 text-ash transition-colors duration-micro hover:text-bone"
+              >
+                Résumé
+              </a>
+            )}
             <button
               onClick={scrollToTop}
               className="link-underline py-2.5 text-ash transition-colors duration-micro hover:text-bone"
