@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Naga Sai Rahul Vudumula - Resume</title>
+    <style>
+      @page { size: A4; margin: 9mm 12mm 8mm; }
+      * { box-sizing: border-box; }
+      html { color: #111820; font: 9.2pt/1.22 Arial, Helvetica, sans-serif; }
+      body { margin: 0; }
+      header { text-align: center; }
+      h1 { margin: 0; font-size: 21pt; letter-spacing: .02em; }
+      h2 { margin: 6px 0 3px; border-bottom: 1px solid #4b5968; padding-bottom: 2px; font-size: 9.5pt; letter-spacing: .08em; text-transform: uppercase; }
+      p { margin: 0; }
+      a { color: inherit; text-decoration: none; }
+      ul { margin: 2px 0 0 15px; padding: 0; }
+      li { margin: 1px 0; padding-left: 1px; }
+      .contact { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 10px; margin-top: 3px; font-size: 8.5pt; }
+      .contact a { text-decoration: underline; text-underline-offset: 2px; }
+      .summary { margin-top: 3px; }
+      .entry { break-inside: avoid; margin-top: 3px; }
+      .entry-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+      .entry-head strong { font-size: 9.5pt; }
+      .meta { color: #4b5968; font-size: 8.4pt; white-space: nowrap; }
+      .subhead { display: flex; justify-content: space-between; gap: 10px; color: #263340; font-style: italic; }
+      .project-links { font-size: 8.2pt; white-space: nowrap; }
+      .project-links a { text-decoration: underline; text-underline-offset: 2px; }
+      .skills p { margin: 1px 0; }
+      .credentials { font-size: 8.7pt; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Naga Sai Rahul Vudumula</h1>
+      <div class="contact">
+        <span>Bengaluru, India</span>
+        <a href="mailto:nagasairahulvudumula@gmail.com">nagasairahulvudumula@gmail.com</a>
+        <a href="https://www.linkedin.com/in/naga-sai-rahul-vudumula-93419524b/">LinkedIn</a>
+        <a href="https://github.com/Rahul21sai">GitHub</a>
+        <a href="https://portfolio-website-rosy-nu.vercel.app/">Portfolio</a>
+      </div>
+    </header>
+
+    <section>
+      <h2>Summary</h2>
+      <p class="summary">Software engineer at IBM building Java/AEM platforms and AI developer tooling. Ranked #17 / 3,062 (top 1%) at HackerRank Orchestrate in September 2026 for an agent whose bounded LLM router selected evidence while deterministic Python owned every financial calculation across 250 expense scenarios, backed by 987 tests. Targeting SDE and AI engineering roles.</p>
+    </section>
+
+    <section>
+      <h2>Experience</h2>
+      <article class="entry">
+        <div class="entry-head"><strong>IBM</strong><span class="meta">Nov 2025 - Present</span></div>
+        <div class="subhead"><span>Application Developer</span><span>Bengaluru, India</span></div>
+        <ul>
+          <li>Built an AI-powered AEM Orchestrator that turns structured specifications into reviewable HTL and Java Sling Model drafts through Groq, Claude, and Gemini; a separate Java 11 watcher triggers Maven builds, reducing component development time by roughly 60%.</li>
+          <li>Shipped two reusable Model Context Protocol workflow skills across Jira, GitHub, Figma, Slack, and AEM integrations, and led internal enablement demos.</li>
+          <li>Develop full-stack AEM platform components with Java 11, HTL, Apache Sling, OSGi, and Maven against shared engineering conventions and release gates.</li>
+        </ul>
+      </article>
+      <article class="entry">
+        <div class="entry-head"><strong>Outlier</strong><span class="meta">Nov 2024 - Jun 2025</span></div>
+        <div class="subhead"><span>AI / LLM Evaluator (contract)</span><span>Remote</span></div>
+        <ul>
+          <li>Evaluated model output for code quality, factual accuracy, and reasoning across 500+ RLHF tasks, writing adversarial prompts and structured corrections for training pipelines.</li>
+        </ul>
+      </article>
+    </section>
+
+    <section>
+      <h2>Selected Projects</h2>
+      <article class="entry">
+        <div class="entry-head">
+          <strong>ProofClock <span class="meta">TypeScript, deterministic rules, Gemini, Vitest, Playwright</span></strong>
+          <span class="project-links"><a href="https://github.com/Rahul21sai/AI-Legal">GitHub</a> | <a href="https://proofclock-legal.vercel.app/">Live</a></span>
+        </div>
+        <ul>
+          <li>Built a human-bound statutory-clock engine that keeps deadline rules, safety states, and coverage limits deterministic while optional Gemini extraction proposes evidence for user confirmation; verified by 110 Vitest tests and 14 Playwright runs.</li>
+        </ul>
+      </article>
+      <article class="entry">
+        <div class="entry-head">
+          <strong>PulseBLR <span class="meta">Next.js, TypeScript, MongoDB, LLM tagging, PWA</span></strong>
+          <span class="project-links"><a href="https://github.com/Rahul21sai/PULSEBLR">GitHub</a> | <a href="https://pulseblr-u9f1.vercel.app/">Live</a></span>
+        </div>
+        <ul>
+          <li>Solo-built and shipped a Bengaluru tech-events platform with multi-source ingestion, deterministic de-duplication, LLM topic and seniority tagging, digest email, PWA install, and calendar sync across 800+ events.</li>
+        </ul>
+      </article>
+    </section>
+
+    <section class="skills">
+      <h2>Technical Skills</h2>
+      <p><strong>Languages:</strong> Java, Python, JavaScript, TypeScript, SQL</p>
+      <p><strong>AI engineering:</strong> LLM integration, deterministic AI systems, RAG, LangChain, LlamaIndex, Model Context Protocol, TensorFlow, PyTorch</p>
+      <p><strong>Backend and web:</strong> AEM, HTL, Apache Sling, OSGi, Maven, React, Next.js, Node.js, Flask, REST APIs, MongoDB, SQLite</p>
+      <p><strong>Delivery:</strong> Git, GitHub, Docker, AWS, CI/CD, Vitest, Playwright, Cypress</p>
+    </section>
+
+    <section class="credentials">
+      <h2>Achievements &amp; Credentials</h2>
+      <ul>
+        <li><strong>HackerRank Orchestrate:</strong> #17 / 3,062, September 2026; improved from #62 / 1,983, August 2026.</li>
+        <li><strong>Other placements:</strong> 6th, Google PromptWars; Top 1,000, OpenAI x Outskill AI Builders Hackathon; 96.69 / 100, PromptWars challenge round.</li>
+        <li><strong>Research:</strong> Best Paper, ICOECA 2024 - Facial emotion recognition with a hybrid ResNet50-VGG16 architecture, 90.2% on FER2013.</li>
+        <li><strong>Anthropic:</strong> Claude Certified Architect - Professional; Claude Certified Architect - Foundations; Claude Certified Developer - Foundations; Claude Certified Associate - Foundations.</li>
+        <li><strong>Additional credentials:</strong> Adobe AEM Sites Developer (ADO-E128), 90%; AWS Cloud Practitioner; IBM Generative &amp; Agentic AI Foundation; IBM Garage Essentials; IBM Enterprise Design Thinking Practitioner; 2026 IBMer watsonx Challenge.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Education</h2>
+      <div class="entry-head"><strong>VIT-AP University</strong><span class="meta">2021 - 2025</span></div>
+      <div class="subhead"><span>B.Tech, Computer Science &amp; Engineering - AI &amp; ML</span><span>CGPA 8.98 / 10</span></div>
+    </section>
+  </body>
+</html>
