@@ -5,6 +5,7 @@ import { scrollToSection, setScrollLocked } from './scroll';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { ease, duration } from '../../design/motion';
+import { ThemeToggle } from '../ui/ThemeToggle';
 
 /** Every section is reachable. The old nav silently omitted Publications. */
 const LINKS = [
@@ -156,7 +157,7 @@ export function Nav() {
             {identity.initials}
           </a>
 
-          <nav aria-label="Sections" className="hidden items-center gap-9 md:flex">
+          <nav aria-label="Sections" className="hidden items-center gap-5 md:flex lg:gap-8">
             {LINKS.map((link) => (
               <button
                 key={link.hash}
@@ -169,6 +170,8 @@ export function Nav() {
                 {link.label}
               </button>
             ))}
+
+            <ThemeToggle />
 
             {contact.resume && (
               <a
@@ -234,6 +237,8 @@ export function Nav() {
                   Résumé ↓
                 </a>
               )}
+
+              <ThemeToggle className="mt-8 w-fit" />
 
               <button
                 onClick={close}

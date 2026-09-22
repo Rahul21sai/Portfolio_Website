@@ -70,7 +70,9 @@ async function createThemePage({
   });
   if (storedTheme !== undefined) {
     await page.addInitScript(
-      ({ key, value }) => localStorage.setItem(key, value),
+      ({ key, value }) => {
+        if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
+      },
       { key: THEME_STORAGE_KEY, value: storedTheme }
     );
   }
@@ -636,6 +638,122 @@ async function drawRate(page, ms = 1200) {
     'mobile menu toggle is a usable tap target',
     !!box && box.height >= 36 && box.width >= 36,
     box ? `${Math.round(box.width)}x${Math.round(box.height)}px` : 'not found'
+  );
+  await page.close();
+}
+
+{
+  const page = await createThemePage({ systemTheme: 'dark', storedTheme: 'dark' });
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  const toggle = page.locator('[data-theme-toggle]:visible');
+  const before = await toggle.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    return {
+      count: document.querySelectorAll('[data-theme-toggle]').length,
+      label: element.getAttribute('aria-label'),
+      pressed: element.getAttribute('aria-pressed'),
+      width: rect.width,
+      height: rect.height,
+    };
+  });
+  await toggle.click();
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+  const after = await page.evaluate((key) => ({
+    theme: document.documentElement.dataset.theme,
+    colorScheme: document.documentElement.style.colorScheme,
+    themeColor: document.querySelector('meta[name="theme-color"]')?.content,
+    label: document.querySelector('[data-theme-toggle]')?.getAttribute('aria-label'),
+    pressed: document.querySelector('[data-theme-toggle]')?.getAttribute('aria-pressed'),
+    stored: localStorage.getItem(key),
+  }), THEME_STORAGE_KEY);
+  record(
+    'desktop toggle changes DOM, browser chrome, label and persistence',
+    before.count === 1 &&
+      before.label === 'Use light theme' &&
+      before.pressed === 'true' &&
+      before.width >= 44 &&
+      before.height >= 44 &&
+      after.theme === 'light' &&
+      after.colorScheme === 'light' &&
+      after.themeColor?.toUpperCase() === '#F4F7F9' &&
+      after.label === 'Use dark theme' &&
+      after.pressed === 'false' &&
+      after.stored === 'light',
+    JSON.stringify({ before, after })
+  );
+  await page.reload({ waitUntil: 'networkidle' });
+  record(
+    'manual theme survives reload',
+    (await page.evaluate(() => document.documentElement.dataset.theme)) === 'light'
+  );
+  await page.close();
+}
+
+{
+  const page = await createThemePage({ systemTheme: 'light' });
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+  record(
+    'system-controlled session follows operating-system changes',
+    (await page.evaluate(() => document.documentElement.style.colorScheme)) === 'dark'
+  );
+  await page.getByRole('button', { name: 'Use light theme' }).click();
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.waitForTimeout(250);
+  record(
+    'manual choice ignores later operating-system changes',
+    (await page.evaluate(() => document.documentElement.dataset.theme)) === 'light'
+  );
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.waitForTimeout(250);
+  record(
+    'manual choice remains stable across another operating-system change',
+    (await page.evaluate(() => document.documentElement.dataset.theme)) === 'light'
+  );
+  await page.close();
+}
+
+{
+  const page = await createThemePage({ systemTheme: 'light' });
+  await page.addInitScript(() => {
+    Storage.prototype.getItem = () => {
+      throw new DOMException('storage disabled', 'SecurityError');
+    };
+    Storage.prototype.setItem = () => {
+      throw new DOMException('storage disabled', 'SecurityError');
+    };
+  });
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Use dark theme' }).click();
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+  const currentSession = await page.evaluate(() => document.documentElement.dataset.theme);
+  await page.reload({ waitUntil: 'networkidle' });
+  const reloaded = await page.evaluate(() => document.documentElement.dataset.theme);
+  record(
+    'storage exceptions keep the current-session toggle usable and reload to system',
+    currentSession === 'dark' && reloaded === 'light',
+    JSON.stringify({ currentSession, reloaded })
+  );
+  await page.close();
+}
+
+{
+  const page = await createThemePage({
+    systemTheme: 'dark',
+    storedTheme: 'dark',
+    viewport: { width: 375, height: 812 },
+  });
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  await page.click('[aria-controls="mobile-menu"]');
+  const toggles = page.locator('[data-theme-toggle]:visible');
+  const box = await toggles.first().boundingBox();
+  record(
+    'mobile menu exposes exactly one usable theme toggle',
+    (await toggles.count()) === 1 &&
+      !!box && box.width >= 44 && box.height >= 44 &&
+      (await toggles.first().getAttribute('aria-label')) === 'Use light theme',
+    box ? `${await toggles.count()} visible, ${Math.round(box.width)}x${Math.round(box.height)}` : 'missing'
   );
   await page.close();
 }
