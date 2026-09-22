@@ -12,7 +12,27 @@
     <meta name="author" content="Naga Sai Rahul Vudumula" />
     <link rel="canonical" href="https://portfolio-website-rosy-nu.vercel.app/" />
     <meta name="theme-color" content="#08080A" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="dark light" />
+    <script>
+      (() => {
+        const key = 'rahul-portfolio-theme';
+        let stored = null;
+        try {
+          const value = localStorage.getItem(key);
+          stored = value === 'light' || value === 'dark' ? value : null;
+        } catch {
+          stored = null;
+        }
+        const theme =
+          stored ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        const root = document.documentElement;
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
+        document
+          .querySelector('meta[name="theme-color"]')
+          ?.setAttribute('content', theme === 'dark' ? '#08080A' : '#F4F7F9');
+      })();
+    </script>
 
     <!-- Correct MIME type. The previous declaration claimed image/svg+xml while
          pointing at a .ico file. -->

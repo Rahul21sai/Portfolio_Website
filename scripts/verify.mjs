@@ -19,6 +19,29 @@ import { existsSync } from 'node:fs';
 import { decodePng, regionContrast, luminance, parseRgb } from './pixel-contrast.mjs';
 
 const URL = process.argv[2] ?? 'http://localhost:5173/';
+const THEME_STORAGE_KEY = 'rahul-portfolio-theme';
+const THEMES = ['dark', 'light'];
+const THEME_COLORS = { dark: '#08080A', light: '#F4F7F9' };
+
+async function createThemePage({
+  systemTheme = 'dark',
+  storedTheme,
+  viewport = { width: 1440, height: 900 },
+  reducedMotion = 'no-preference',
+} = {}) {
+  const page = await browser.newPage({
+    viewport,
+    colorScheme: systemTheme,
+    reducedMotion,
+  });
+  if (storedTheme !== undefined) {
+    await page.addInitScript(
+      ({ key, value }) => localStorage.setItem(key, value),
+      { key: THEME_STORAGE_KEY, value: storedTheme }
+    );
+  }
+  return page;
+}
 
 const CANDIDATES = [
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -45,6 +68,61 @@ function record(name, pass, detail) {
 }
 
 const browser = await chromium.launch({ executablePath, args: ['--enable-unsafe-swiftshader'] });
+
+// ---------------------------------------------------------- theme bootstrap
+for (const theme of THEMES) {
+  const page = await createThemePage({ systemTheme: theme });
+  await page.route('**/src/main.tsx*', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.continue();
+  });
+  const navigation = page.goto(URL, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(
+    (expected) =>
+      document.documentElement.dataset.theme === expected &&
+      document.querySelector('#root')?.childElementCount === 0,
+    theme
+  );
+  const beforeReact = await page.evaluate(() => ({
+    theme: document.documentElement.dataset.theme,
+    colorScheme: document.documentElement.style.colorScheme,
+    themeColor: document.querySelector('meta[name="theme-color"]')?.content,
+    rootChildren: document.querySelector('#root')?.childElementCount,
+  }));
+  record(
+    `${theme} system preference resolves before React`,
+    beforeReact.theme === theme &&
+      beforeReact.colorScheme === theme &&
+      beforeReact.themeColor?.toUpperCase() === THEME_COLORS[theme] &&
+      beforeReact.rootChildren === 0,
+    JSON.stringify(beforeReact)
+  );
+  await navigation;
+  await page.close();
+}
+
+{
+  const page = await createThemePage({ systemTheme: 'light', storedTheme: 'dark' });
+  await page.goto(URL, { waitUntil: 'domcontentloaded' });
+  const resolved = await page.evaluate(() => ({
+    theme: document.documentElement.dataset.theme,
+    colorScheme: document.documentElement.style.colorScheme,
+  }));
+  record(
+    'valid stored theme overrides the operating-system preference',
+    resolved.theme === 'dark' && resolved.colorScheme === 'dark',
+    JSON.stringify(resolved)
+  );
+  await page.close();
+}
+
+{
+  const page = await createThemePage({ systemTheme: 'light', storedTheme: 'sepia' });
+  await page.goto(URL, { waitUntil: 'domcontentloaded' });
+  const resolved = await page.evaluate(() => document.documentElement.dataset.theme);
+  record('invalid stored theme is ignored', resolved === 'light', `resolved ${resolved}`);
+  await page.close();
+}
 
 // ---------------------------------------------------------------- layout
 for (const vp of VIEWPORTS) {
