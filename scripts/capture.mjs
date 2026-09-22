@@ -88,6 +88,16 @@ for (const theme of THEMES) {
   await desktop.waitForTimeout(800);
   await desktop.screenshot({ path: `.preview/theme-${theme}-work.png` });
 
+  for (const [selector, name] of [
+    ['#lab', 'project-lab'],
+    ['[data-featured-achievement]', 'achievement-spotlight'],
+  ]) {
+    const target = desktop.locator(selector);
+    await target.scrollIntoViewIfNeeded();
+    await desktop.waitForTimeout(800);
+    await target.screenshot({ path: `.preview/theme-${theme}-${name}.png` });
+  }
+
   await desktop.click('[data-open-case-study="aem-orchestrator"]');
   await desktop.locator('dialog[data-case-study-panel][open]').screenshot({
     path: `.preview/theme-${theme}-panel.png`,
