@@ -23,13 +23,49 @@
 }
 
 @layer base {
+  :root,
+  :root[data-theme='dark'] {
+    --ink-rgb: 8 8 10;
+    --raise-rgb: 18 18 21;
+    --bone-rgb: 244 241 234;
+    --ash-rgb: 138 134 129;
+    --amber-rgb: 232 163 61;
+    --line-alpha: 0.08;
+    --line-strong-alpha: 0.16;
+    --backdrop-rgb: 8 8 10;
+    --backdrop-alpha: 0.86;
+    --shadow-rgb: 0 0 0;
+    --shadow-lift-alpha: 0.6;
+    --shadow-deep-alpha: 0.9;
+    --grain-opacity: 0.035;
+    color-scheme: dark;
+  }
+
+  :root[data-theme='light'] {
+    --ink-rgb: 244 247 249;
+    --raise-rgb: 232 237 241;
+    --bone-rgb: 17 24 32;
+    --ash-rgb: 75 89 104;
+    --amber-rgb: 139 82 0;
+    --line-alpha: 0.12;
+    --line-strong-alpha: 0.22;
+    --backdrop-rgb: 17 24 32;
+    --backdrop-alpha: 0.22;
+    --shadow-rgb: 75 89 104;
+    --shadow-lift-alpha: 0.18;
+    --shadow-deep-alpha: 0.22;
+    --grain-opacity: 0.018;
+    color-scheme: light;
+  }
+
   :root {
-    --ink: #08080a;
-    --raise: #121215;
-    --bone: #f4f1ea;
-    --ash: #8a8681;
-    --amber: #e8a33d;
-    --line: rgb(244 241 234 / 0.08);
+    --ink: rgb(var(--ink-rgb));
+    --raise: rgb(var(--raise-rgb));
+    --bone: rgb(var(--bone-rgb));
+    --ash: rgb(var(--ash-rgb));
+    --amber: rgb(var(--amber-rgb));
+    --line: rgb(var(--bone-rgb) / var(--line-alpha));
+    --line-strong: rgb(var(--bone-rgb) / var(--line-strong-alpha));
 
     /* Motion — three curves, not one. Consumed by both CSS and motion.ts. */
     --expo-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -39,6 +75,25 @@
     --d-element: 420ms;
     --d-section: 720ms;
     --d-signature: 1200ms;
+  }
+
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme]) {
+      --ink-rgb: 244 247 249;
+      --raise-rgb: 232 237 241;
+      --bone-rgb: 17 24 32;
+      --ash-rgb: 75 89 104;
+      --amber-rgb: 139 82 0;
+      --line-alpha: 0.12;
+      --line-strong-alpha: 0.22;
+      --backdrop-rgb: 17 24 32;
+      --backdrop-alpha: 0.22;
+      --shadow-rgb: 75 89 104;
+      --shadow-lift-alpha: 0.18;
+      --shadow-deep-alpha: 0.22;
+      --grain-opacity: 0.018;
+      color-scheme: light;
+    }
   }
 
   /* No `scroll-behavior: smooth` here — it fights Lenis. Lenis owns scrolling. */
@@ -136,13 +191,13 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background: rgb(244 241 234 / 0.14);
+    background: rgb(var(--bone-rgb) / 0.14);
     border: 3px solid var(--ink);
     border-radius: 999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: rgb(244 241 234 / 0.24);
+    background: rgb(var(--bone-rgb) / 0.24);
   }
 }
 
@@ -162,6 +217,29 @@
   .rule {
     height: 1px;
     background: var(--line);
+  }
+
+  body,
+  header,
+  #mobile-menu,
+  .case-study-shell,
+  .case-study-close,
+  .project-visual,
+  .case-study-diagram,
+  .project-grid path,
+  .project-route,
+  .project-node,
+  .project-port,
+  .project-map-point,
+  .engine-line,
+  .engine-node,
+  .engine-signal,
+  .engine-label,
+  input,
+  textarea {
+    transition-property: color, background-color, border-color, box-shadow, fill, stroke;
+    transition-duration: var(--d-micro);
+    transition-timing-function: var(--quad-out);
   }
 
   /*
@@ -197,7 +275,7 @@
   }
 
   .case-study-dialog::backdrop {
-    background: rgb(8 8 10 / 0.86);
+    background: rgb(var(--backdrop-rgb) / var(--backdrop-alpha));
     backdrop-filter: blur(8px);
   }
 
@@ -223,15 +301,13 @@
     z-index: 2;
     min-width: 3rem;
     min-height: 3rem;
-    border: 1px solid rgb(244 241 234 / 0.16);
-    background: rgb(8 8 10 / 0.92);
+    border: 1px solid var(--line-strong);
+    background: rgb(var(--ink-rgb) / 0.92);
     color: var(--bone);
     font-family: 'Geist Mono', monospace;
     font-size: 0.75rem;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    transition: color var(--d-micro) var(--quad-out),
-      border-color var(--d-micro) var(--quad-out);
   }
 
   .case-study-close:hover {
@@ -245,7 +321,7 @@
     overflow: hidden;
     border: 1px solid var(--line);
     background: var(--raise);
-    box-shadow: inset 0 1px 0 rgb(244 241 234 / 0.04), 0 32px 72px -48px rgb(0 0 0 / 0.9);
+    box-shadow: inset 0 1px 0 rgb(var(--bone-rgb) / 0.04), 0 32px 72px -48px rgb(var(--shadow-rgb) / var(--shadow-deep-alpha));
   }
 
   .project-visual::after {
@@ -253,8 +329,33 @@
     position: absolute;
     inset: 0.75rem;
     z-index: 3;
-    border: 1px solid rgb(244 241 234 / 0.07);
+    border: 1px solid rgb(var(--bone-rgb) / 0.07);
     pointer-events: none;
+  }
+
+  .project-cover-grid {
+    background-image:
+      linear-gradient(rgb(var(--bone-rgb) / 0.12) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(var(--bone-rgb) / 0.12) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+
+  .project-cover-edge {
+    stroke: rgb(var(--bone-rgb) / 0.22);
+  }
+
+  .project-cover-node {
+    fill: rgb(var(--bone-rgb) / 0.05);
+    stroke: rgb(var(--bone-rgb) / 0.26);
+  }
+
+  .project-cover-node--signal {
+    fill: rgb(var(--amber-rgb) / 0.16);
+    stroke: rgb(var(--amber-rgb) / 0.75);
+  }
+
+  .project-cover-index {
+    -webkit-text-stroke: 1px rgb(var(--bone-rgb) / 0.22);
   }
 
   .case-study-diagram {
@@ -282,7 +383,7 @@
   }
 
   .project-visual-diagram--overlay {
-    background: rgb(8 8 10 / 0.48);
+    background: rgb(var(--ink-rgb) / 0.48);
   }
 
   .project-diagram {
@@ -292,20 +393,20 @@
 
   .project-grid path {
     fill: none;
-    stroke: rgb(244 241 234 / 0.055);
+    stroke: rgb(var(--bone-rgb) / 0.055);
     stroke-width: 1;
     vector-effect: non-scaling-stroke;
   }
 
   .project-route {
     fill: none;
-    stroke: rgb(244 241 234 / 0.42);
+    stroke: rgb(var(--bone-rgb) / 0.42);
     stroke-width: 1.25;
     vector-effect: non-scaling-stroke;
   }
 
   .project-route--quiet {
-    stroke: rgb(244 241 234 / 0.16);
+    stroke: var(--line-strong);
     stroke-dasharray: 5 7;
   }
 
@@ -315,20 +416,20 @@
   }
 
   .project-node {
-    fill: rgb(18 18 21 / 0.9);
-    stroke: rgb(244 241 234 / 0.24);
+    fill: rgb(var(--raise-rgb) / 0.9);
+    stroke: rgb(var(--bone-rgb) / 0.24);
     stroke-width: 1;
     vector-effect: non-scaling-stroke;
   }
 
   .project-node--core {
-    stroke: rgb(232 163 61 / 0.72);
+    stroke: rgb(var(--amber-rgb) / 0.72);
   }
 
   .project-port,
   .project-map-point {
     fill: var(--raise);
-    stroke: rgb(244 241 234 / 0.72);
+    stroke: rgb(var(--bone-rgb) / 0.72);
     stroke-width: 1;
     vector-effect: non-scaling-stroke;
   }
@@ -384,7 +485,7 @@
     right: theme('spacing.gutter');
     bottom: 1.5rem;
     z-index: 1;
-    color: rgb(244 241 234 / 0.52);
+    color: rgb(var(--bone-rgb) / 0.52);
     font-family: 'Geist Mono', monospace;
     font-size: 0.7rem;
     letter-spacing: 0.16em;
@@ -398,14 +499,14 @@
 
   .engine-line {
     fill: none;
-    stroke: rgb(244 241 234 / 0.36);
+    stroke: rgb(var(--bone-rgb) / 0.36);
     stroke-width: 1;
     vector-effect: non-scaling-stroke;
   }
 
   .engine-node {
-    fill: rgb(18 18 21 / 0.78);
-    stroke: rgb(244 241 234 / 0.48);
+    fill: rgb(var(--raise-rgb) / 0.78);
+    stroke: rgb(var(--bone-rgb) / 0.48);
     stroke-width: 1;
     vector-effect: non-scaling-stroke;
   }
@@ -468,7 +569,7 @@
       inset: -1.75rem -2.25rem;
       z-index: -1;
       pointer-events: none;
-      background: rgb(8 8 10 / 0.98);
+      background: rgb(var(--ink-rgb) / 0.98);
       /*
        * Feathered by a FIXED distance on every side, not by a percentage. A radial
        * gradient scaled to the block leaves the edges of a tall column barely
@@ -494,7 +595,7 @@
     inset: 0;
     z-index: 60;
     pointer-events: none;
-    opacity: 0.035;
+    opacity: var(--grain-opacity);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 

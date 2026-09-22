@@ -4,16 +4,14 @@ export default {
   theme: {
     extend: {
       colors: {
-        ink: '#08080A',
-        raise: '#121215',
-        bone: '#F4F1EA',
-        ash: '#8A8681',
-        amber: '#E8A33D',
-        // `line` must exist as a colour or `border-line` silently emits nothing
-        // and Tailwind's preflight #e5e7eb default takes over. That was a real bug.
+        ink: 'rgb(var(--ink-rgb) / <alpha-value>)',
+        raise: 'rgb(var(--raise-rgb) / <alpha-value>)',
+        bone: 'rgb(var(--bone-rgb) / <alpha-value>)',
+        ash: 'rgb(var(--ash-rgb) / <alpha-value>)',
+        amber: 'rgb(var(--amber-rgb) / <alpha-value>)',
         line: {
-          DEFAULT: 'rgb(244 241 234 / 0.08)',
-          strong: 'rgb(244 241 234 / 0.16)',
+          DEFAULT: 'rgb(var(--bone-rgb) / var(--line-alpha))',
+          strong: 'rgb(var(--bone-rgb) / var(--line-strong-alpha))',
         },
       },
       fontFamily: {
@@ -39,8 +37,8 @@ export default {
         gutter: 'clamp(1.25rem, 4vw, 4rem)',
       },
       boxShadow: {
-        lift: '0 24px 48px -24px rgb(0 0 0 / 0.6)',
-        hairline: 'inset 0 1px 0 0 rgb(244 241 234 / 0.06)',
+        lift: '0 24px 48px -24px rgb(var(--shadow-rgb) / var(--shadow-lift-alpha))',
+        hairline: 'inset 0 1px 0 0 rgb(var(--bone-rgb) / 0.06)',
       },
       transitionTimingFunction: {
         'expo-out': 'cubic-bezier(0.16, 1, 0.3, 1)',

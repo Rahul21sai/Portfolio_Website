@@ -93,14 +93,7 @@ export function ProjectFigure({ project }: { project: Project }) {
     <figure className="relative aspect-[4/3] w-full overflow-hidden bg-raise">
       <div className="absolute inset-0" aria-hidden="true">
         {/* Technical grid */}
-        <div
-          className="absolute inset-0 opacity-[0.22]"
-          style={{
-            backgroundImage:
-              'linear-gradient(rgba(244,241,234,0.12) 1px, transparent 1px), linear-gradient(90deg, rgba(244,241,234,0.12) 1px, transparent 1px)',
-            backgroundSize: '28px 28px',
-          }}
-        />
+        <div className="project-cover-grid absolute inset-0 opacity-[0.22]" />
 
         <svg
           viewBox="0 0 360 270"
@@ -114,7 +107,7 @@ export function ProjectFigure({ project }: { project: Project }) {
               y1={a.y + a.h / 2}
               x2={b.x}
               y2={b.y + b.h / 2}
-              stroke="rgba(244,241,234,0.22)"
+              className="project-cover-edge"
               strokeWidth="1"
             />
           ))}
@@ -127,18 +120,14 @@ export function ProjectFigure({ project }: { project: Project }) {
               width={n.w}
               height={n.h}
               rx="2"
-              fill={i === accent ? 'rgba(232,163,61,0.16)' : 'rgba(244,241,234,0.05)'}
-              stroke={i === accent ? 'rgba(232,163,61,0.75)' : 'rgba(244,241,234,0.26)'}
+              className={i === accent ? 'project-cover-node--signal' : 'project-cover-node'}
               strokeWidth="1"
             />
           ))}
         </svg>
 
         {/* Index, set large and outlined */}
-        <span
-          className="absolute bottom-4 left-5 font-mono text-[5.5rem] leading-none text-transparent sm:text-[7rem]"
-          style={{ WebkitTextStroke: '1px rgba(244,241,234,0.22)' }}
-        >
+        <span className="project-cover-index absolute bottom-4 left-5 font-mono text-[5.5rem] leading-none text-transparent sm:text-[7rem]">
           {project.index}
         </span>
 

@@ -15,13 +15,47 @@
  * Usage: node scripts/verify.mjs [url]
  */
 import { chromium } from 'playwright-core';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { decodePng, regionContrast, luminance, parseRgb } from './pixel-contrast.mjs';
 
 const URL = process.argv[2] ?? 'http://localhost:5173/';
 const THEME_STORAGE_KEY = 'rahul-portfolio-theme';
 const THEMES = ['dark', 'light'];
 const THEME_COLORS = { dark: '#08080A', light: '#F4F7F9' };
+const THEME_TOKEN_EXPECTATIONS = {
+  dark: {
+    ink: '8 8 10',
+    raise: '18 18 21',
+    bone: '244 241 234',
+    ash: '138 134 129',
+    amber: '232 163 61',
+    line: '0.08',
+    lineStrong: '0.16',
+    grain: 0.035,
+    bodyBackground: 'rgb(8, 8, 10)',
+    bodyColor: 'rgb(138, 134, 129)',
+    opacityUtility: 'rgba(8, 8, 10, 0.85)',
+    strongLine: 'rgba(244, 241, 234, 0.16)',
+    readable: 'rgba(8, 8, 10, 0.98)',
+    projectNode: 'rgba(18, 18, 21, 0.9)',
+  },
+  light: {
+    ink: '244 247 249',
+    raise: '232 237 241',
+    bone: '17 24 32',
+    ash: '75 89 104',
+    amber: '139 82 0',
+    line: '0.12',
+    lineStrong: '0.22',
+    grain: 0.018,
+    bodyBackground: 'rgb(244, 247, 249)',
+    bodyColor: 'rgb(75, 89, 104)',
+    opacityUtility: 'rgba(244, 247, 249, 0.85)',
+    strongLine: 'rgba(17, 24, 32, 0.22)',
+    readable: 'rgba(244, 247, 249, 0.98)',
+    projectNode: 'rgba(232, 237, 241, 0.9)',
+  },
+};
 
 async function createThemePage({
   systemTheme = 'dark',
@@ -41,6 +75,70 @@ async function createThemePage({
     );
   }
   return page;
+}
+
+async function collectCssContrastFailures(page) {
+  return page.evaluate(() => {
+    const lum = (color) => {
+      const [r, g, b] = color.map((value) => {
+        const channel = value / 255;
+        return channel <= 0.03928
+          ? channel / 12.92
+          : Math.pow((channel + 0.055) / 1.055, 2.4);
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const parse = (value) =>
+      (value.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+    const flatten = (element) => {
+      let node = element;
+      while (node) {
+        const background = getComputedStyle(node).backgroundColor;
+        const channels = parse(background);
+        const alpha = background.startsWith('rgba')
+          ? Number((background.match(/[\d.]+/g) || [])[3] ?? 1)
+          : 1;
+        if (channels.length === 3 && alpha > 0.9) return channels;
+        node = node.parentElement;
+      }
+      return parse(getComputedStyle(document.body).backgroundColor);
+    };
+    const ratio = (first, second) => {
+      const [high, low] = [lum(first), lum(second)].sort((a, b) => b - a);
+      return (high + 0.05) / (low + 0.05);
+    };
+    const failures = [];
+    for (const element of document.querySelectorAll(
+      'p, li, dd, dt, span, a, button, label, h1, h2, h3'
+    )) {
+      const text = (element.textContent || '').trim();
+      if (!text || element.children.length > 0) continue;
+      const style = getComputedStyle(element);
+      if (
+        style.display === 'none' ||
+        style.visibility === 'hidden' ||
+        Number(style.opacity) < 0.1 ||
+        element.closest('[aria-hidden="true"]')
+      ) continue;
+      const alpha = style.color.startsWith('rgba')
+        ? Number((style.color.match(/[\d.]+/g) || [])[3] ?? 1)
+        : 1;
+      if (alpha < 0.1) continue;
+      const size = parseFloat(style.fontSize);
+      const weight = Number(style.fontWeight) || 400;
+      const required = size >= 24 || (size >= 18.66 && weight >= 700) ? 3 : 4.5;
+      const measured = ratio(parse(style.color), flatten(element));
+      if (measured < required - 0.05) {
+        failures.push({
+          text: text.slice(0, 34),
+          size: Math.round(size),
+          ratio: measured.toFixed(2),
+          required,
+        });
+      }
+    }
+    return failures;
+  });
 }
 
 const CANDIDATES = [
@@ -124,50 +222,207 @@ for (const theme of THEMES) {
   await page.close();
 }
 
-// ---------------------------------------------------------------- layout
-for (const vp of VIEWPORTS) {
-  const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
-  const errors = [];
-  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-  page.on('pageerror', (e) => errors.push(String(e)));
-
+for (const theme of THEMES) {
+  const page = await createThemePage({ systemTheme: theme, storedTheme: theme });
   await page.goto(URL, { waitUntil: 'networkidle' });
-  await page.waitForTimeout(700);
+  const actual = await page.evaluate(() => {
+    const root = getComputedStyle(document.documentElement);
+    const probe = document.createElement('div');
+    probe.className = 'bg-ink/85 border border-line-strong text-bone';
+    document.body.append(probe);
+    const probeStyle = getComputedStyle(probe);
+    const readable = document.querySelector('.readable');
+    const projectNode = document.querySelector('.project-node');
+    const values = {
+      ink: root.getPropertyValue('--ink-rgb').trim(),
+      raise: root.getPropertyValue('--raise-rgb').trim(),
+      bone: root.getPropertyValue('--bone-rgb').trim(),
+      ash: root.getPropertyValue('--ash-rgb').trim(),
+      amber: root.getPropertyValue('--amber-rgb').trim(),
+      line: root.getPropertyValue('--line-alpha').trim(),
+      lineStrong: root.getPropertyValue('--line-strong-alpha').trim(),
+      bodyBackground: getComputedStyle(document.body).backgroundColor,
+      bodyColor: getComputedStyle(document.body).color,
+      opacityUtility: probeStyle.backgroundColor,
+      strongLine: probeStyle.borderTopColor,
+      readable: readable ? getComputedStyle(readable, '::before').backgroundColor : null,
+      projectNode: projectNode ? getComputedStyle(projectNode).fill : null,
+      grain: Number(getComputedStyle(document.querySelector('.grain')).opacity),
+    };
+    probe.remove();
+    return values;
+  });
+  const expected = THEME_TOKEN_EXPECTATIONS[theme];
+  record(
+    `${theme} RGB channels and derived surfaces match the approved palette`,
+    actual.ink === expected.ink &&
+      actual.raise === expected.raise &&
+      actual.bone === expected.bone &&
+      actual.ash === expected.ash &&
+      actual.amber === expected.amber &&
+      actual.line === expected.line &&
+      actual.lineStrong === expected.lineStrong &&
+      Math.abs(actual.grain - expected.grain) < 0.001 &&
+      actual.bodyBackground === expected.bodyBackground &&
+      actual.bodyColor === expected.bodyColor &&
+      actual.opacityUtility === expected.opacityUtility &&
+      actual.strongLine === expected.strongLine &&
+      actual.readable === expected.readable &&
+      actual.projectNode === expected.projectNode,
+    JSON.stringify(actual)
+  );
+  await page.close();
+}
 
-  const m = await page.evaluate(() => {
-    const de = document.documentElement;
-    const h1 = document.querySelector('h1');
-    const widest = [...document.querySelectorAll('body *')]
-      .map((el) => ({
-        sel: el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.split(' ').slice(0, 2).join('.') : ''),
-        right: el.getBoundingClientRect().right,
-      }))
-      .sort((a, b) => b.right - a.right)[0];
+const legacyRenderedColors = [
+  'rgb(8 8 10 /',
+  'rgb(18 18 21 /',
+  'rgb(244 241 234 /',
+  'rgb(232 163 61 /',
+  'rgba(244,241,234',
+  'rgba(232,163,61',
+];
+const themedSources = [
+  'src/design/tokens.css',
+  'src/components/ui/ProjectFigure.tsx',
+].map((path) => ({ path, source: readFileSync(path, 'utf8') }));
+const fixedColors = themedSources.flatMap(({ path, source }) =>
+  legacyRenderedColors
+    .filter((value) => source.includes(value))
+    .map((value) => `${path}: ${value}`)
+);
+record(
+  'DOM and static SVG surfaces contain no fixed dark rendered colors',
+  fixedColors.length === 0,
+  fixedColors.join(' | ') || 'all semantic'
+);
+
+// ---------------------------------------------------------------- layout
+for (const theme of THEMES) {
+  for (const viewport of VIEWPORTS) {
+    const page = await createThemePage({
+      systemTheme: theme,
+      storedTheme: theme,
+      viewport: { width: viewport.width, height: viewport.height },
+    });
+    const errors = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error') errors.push(message.text());
+    });
+    page.on('pageerror', (error) => errors.push(String(error)));
+    await page.goto(URL, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(700);
+
+    const metrics = await page.evaluate(() => {
+      const root = document.documentElement;
+      const heading = document.querySelector('h1');
+      const widest = [...document.querySelectorAll('body *')]
+        .map((element) => ({
+          selector:
+            element.tagName.toLowerCase() +
+            (element.className && typeof element.className === 'string'
+              ? `.${element.className.split(' ').slice(0, 2).join('.')}`
+              : ''),
+          right: element.getBoundingClientRect().right,
+        }))
+        .sort((a, b) => b.right - a.right)[0];
+      return {
+        scrollWidth: root.scrollWidth,
+        innerWidth,
+        heroTop: heading ? Math.round(heading.getBoundingClientRect().top) : null,
+        sections: document.querySelectorAll('section[id]').length,
+        widest,
+      };
+    });
+
+    await page.evaluate(async () => {
+      const step = innerHeight * 0.6;
+      for (let y = 0; y < document.body.scrollHeight; y += step) {
+        scrollTo(0, y);
+        await new Promise((resolve) => setTimeout(resolve, 220));
+      }
+    });
+    await page.waitForTimeout(2200);
+
+    const hidden = await page.evaluate(() =>
+      [...document.querySelectorAll('section[id]')]
+        .map((section) => ({
+          id: section.id,
+          invisible: [...section.querySelectorAll('h1, h2, h3, p, dt, dd, li, label')]
+            .filter((element) => {
+              const style = getComputedStyle(element);
+              const rect = element.getBoundingClientRect();
+              if (style.display === 'none' || style.visibility === 'hidden') return false;
+              if (rect.width === 0 && rect.height === 0) return false;
+              return Number(style.opacity) < 0.95;
+            }).length,
+        }))
+        .filter((section) => section.invisible > 0)
+    );
+    const contrastFailures = await collectCssContrastFailures(page);
+    const overflow = metrics.scrollWidth - metrics.innerWidth;
+    const prefix = `${theme} ${viewport.name}`;
+
+    record(
+      `${prefix} no horizontal overflow`,
+      overflow <= 1,
+      `scrollWidth ${metrics.scrollWidth} vs ${metrics.innerWidth}; ` +
+        `widest ${metrics.widest?.selector} at ${Math.round(metrics.widest?.right ?? 0)}`
+    );
+    record(
+      `${prefix} hero clears the 80px navbar`,
+      metrics.heroTop !== null && metrics.heroTop >= 80,
+      `h1 top ${metrics.heroTop}px`
+    );
+    record(`${prefix} all 8 sections present`, metrics.sections === 8, `${metrics.sections}`);
+    record(
+      `${prefix} all section copy reveals`,
+      hidden.length === 0,
+      hidden.length ? JSON.stringify(hidden) : 'all visible'
+    );
+    record(
+      `${prefix} CSS text meets WCAG AA`,
+      contrastFailures.length === 0,
+      contrastFailures.length ? JSON.stringify(contrastFailures.slice(0, 3)) : 'all pass'
+    );
+    record(
+      `${prefix} no console errors`,
+      errors.length === 0,
+      errors.slice(0, 2).join(' | ') || 'clean'
+    );
+    await page.close();
+  }
+}
+
+for (const theme of THEMES) {
+  const page = await createThemePage({ systemTheme: theme, storedTheme: theme });
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  await page.click('[data-open-case-study="aem-orchestrator"]');
+  await page.waitForSelector('dialog[data-case-study-panel][open]');
+  const contrastFailures = await collectCssContrastFailures(page);
+  await page.locator('[data-close-case-study]').focus();
+  const dialog = await page.evaluate(() => {
+    const shell = document.querySelector('.case-study-shell');
+    const close = document.querySelector('.case-study-close');
+    const focus = getComputedStyle(document.activeElement);
     return {
-      scrollWidth: de.scrollWidth,
-      innerWidth: window.innerWidth,
-      heroTop: h1 ? Math.round(h1.getBoundingClientRect().top) : null,
-      sections: document.querySelectorAll('section[id]').length,
-      widest,
+      shell: shell ? getComputedStyle(shell).backgroundColor : null,
+      close: close ? getComputedStyle(close).backgroundColor : null,
+      outline: `${focus.outlineWidth} ${focus.outlineStyle}`,
     };
   });
-
-  const overflow = m.scrollWidth - m.innerWidth;
+  const expectedPage = theme === 'dark' ? 'rgb(8, 8, 10)' : 'rgb(244, 247, 249)';
+  const expectedClose = theme === 'dark'
+    ? 'rgba(8, 8, 10, 0.92)'
+    : 'rgba(244, 247, 249, 0.92)';
   record(
-    `${vp.name}  no horizontal overflow`,
-    overflow <= 1,
-    `scrollWidth ${m.scrollWidth} vs viewport ${m.innerWidth}${overflow > 1 ? ` (widest: ${m.widest?.sel} right=${Math.round(m.widest?.right)})` : ''}`
+    `${theme} dialog, focus and dialog copy remain readable`,
+    dialog.shell === expectedPage &&
+      dialog.close === expectedClose &&
+      dialog.outline !== '0px none' &&
+      contrastFailures.length === 0,
+    JSON.stringify({ dialog, contrastFailures: contrastFailures.slice(0, 3) })
   );
-
-  record(
-    `${vp.name}  hero clears the 80px navbar`,
-    m.heroTop !== null && m.heroTop >= 80,
-    `h1 top at ${m.heroTop}px`
-  );
-
-  record(`${vp.name}  all 8 sections present`, m.sections === 8, `${m.sections} found`);
-  record(`${vp.name}  no console errors`, errors.length === 0, errors.slice(0, 2).join(' | ') || 'clean');
-
   await page.close();
 }
 
@@ -323,129 +578,10 @@ async function drawRate(page, ms = 1200) {
   await page.close();
 }
 
-// ------------------------------------- every section reveals when scrolled to
-{
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  await page.goto(URL, { waitUntil: 'networkidle' });
-
-  // Scroll in steps so each whileInView observer fires, as a real reader would.
-  await page.evaluate(async () => {
-    const step = window.innerHeight * 0.6;
-    for (let y = 0; y < document.body.scrollHeight; y += step) {
-      window.scrollTo(0, y);
-      await new Promise((r) => setTimeout(r, 260));
-    }
-  });
-  // Reveal transitions run 720ms; a 900ms settle caught late rows mid-fade and
-  // reported them as transparent about one run in three.
-  await page.waitForTimeout(2200);
-
-  /*
-   * Check the text that must be readable, not every element: several elements are
-   * deliberately translucent (the hero canvas at 90%, project-cover grid overlays
-   * at 18%, the contact honeypot at 0) and flagging those produced false failures.
-   */
-  const hidden = await page.evaluate(() =>
-    [...document.querySelectorAll('section[id]')]
-      .map((section) => {
-        const copy = [...section.querySelectorAll('h1, h2, h3, p, dt, dd, li, label')];
-        const invisible = copy.filter((el) => {
-          const style = getComputedStyle(el);
-          if (style.display === 'none' || style.visibility === 'hidden') return false;
-          const rect = el.getBoundingClientRect();
-          if (rect.width === 0 && rect.height === 0) return false;
-          return +style.opacity < 0.95;
-        });
-        return { id: section.id, invisible: invisible.length, total: copy.length };
-      })
-      .filter((s) => s.invisible > 0)
-  );
-
-  record(
-    'all sections reveal their content on scroll',
-    hidden.length === 0,
-    hidden.length ? hidden.map((h) => `${h.id}:${h.invisible} still transparent`).join(', ') : 'every section fully opaque'
-  );
-
-  await page.close();
-}
-
 // --------------------------------------- contrast, headings, focus, targets
 {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await page.goto(URL, { waitUntil: 'networkidle' });
-  await page.evaluate(async () => {
-    const step = window.innerHeight * 0.6;
-    for (let y = 0; y < document.body.scrollHeight; y += step) {
-      window.scrollTo(0, y);
-      await new Promise((r) => setTimeout(r, 220));
-    }
-    window.scrollTo(0, 0);
-  });
-  await page.waitForTimeout(1600);
-
-  // Every rendered text node must clear WCAG AA for its size. text-ash/80 was
-  // 3.88:1 and shipped on the densest copy on the page.
-  const contrast = await page.evaluate(() => {
-    const lum = (c) => {
-      const [r, g, b] = c.map((v) => {
-        const s = v / 255;
-        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
-      });
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    };
-    const parse = (s) => (s.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
-    const flatten = (el) => {
-      // Walk up for the first opaque background.
-      let node = el;
-      while (node) {
-        const bg = getComputedStyle(node).backgroundColor;
-        const p = parse(bg);
-        const alpha = bg.startsWith('rgba') ? Number((bg.match(/[\d.]+/g) || [])[3] ?? 1) : 1;
-        if (p.length === 3 && alpha > 0.9) return p;
-        node = node.parentElement;
-      }
-      return [8, 8, 10];
-    };
-    const ratio = (a, b) => {
-      const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
-      return (hi + 0.05) / (lo + 0.05);
-    };
-
-    const bad = [];
-    for (const el of document.querySelectorAll('p, li, dd, dt, span, a, label, h1, h2, h3')) {
-      const text = (el.textContent || '').trim();
-      if (!text || el.children.length > 0) continue;
-      const cs = getComputedStyle(el);
-      if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.1) continue;
-
-      // Decorative text is exempt from SC 1.4.3: the generated project covers set
-      // huge index numerals in transparent fill with a stroke, inside aria-hidden
-      // containers. They are picture, not copy.
-      if (el.closest('[aria-hidden="true"]')) continue;
-      const colorAlpha = cs.color.startsWith('rgba')
-        ? Number((cs.color.match(/[\d.]+/g) || [])[3] ?? 1)
-        : 1;
-      if (colorAlpha < 0.1) continue;
-      const size = parseFloat(cs.fontSize);
-      const weight = Number(cs.fontWeight) || 400;
-      const large = size >= 24 || (size >= 18.66 && weight >= 700);
-      const need = large ? 3 : 4.5;
-      const r = ratio(parse(cs.color), flatten(el));
-      if (r < need - 0.05) {
-        bad.push({ text: text.slice(0, 34), size: Math.round(size), ratio: r.toFixed(2), need });
-      }
-    }
-    return bad;
-  });
-
-  record(
-    'all text meets WCAG AA contrast',
-    contrast.length === 0,
-    contrast.length
-      ? contrast.slice(0, 3).map((c) => `"${c.text}" ${c.size}px ${c.ratio}:1 (needs ${c.need})`).join(' | ')
-      : 'every text node clears its threshold'
-  );
 
   // Each section needs an accessible name; Now and Capabilities had h3s nested
   // under no h2 at all.
