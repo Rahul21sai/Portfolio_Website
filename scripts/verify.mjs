@@ -399,10 +399,19 @@ for (const theme of THEMES) {
 for (const theme of THEMES) {
   const page = await createThemePage({ systemTheme: theme, storedTheme: theme });
   await page.goto(URL, { waitUntil: 'networkidle' });
-  await page.click('[data-open-case-study="aem-orchestrator"]');
+  const opener = page.locator('[data-open-case-study="aem-orchestrator"]');
+  await opener.scrollIntoViewIfNeeded();
+  await opener.focus();
+  await page.keyboard.press('Enter');
   await page.waitForSelector('dialog[data-case-study-panel][open]');
+  await page.waitForFunction(
+    () => document.activeElement?.matches('dialog[open] h2[tabindex="-1"]') === true
+  );
   const contrastFailures = await collectCssContrastFailures(page);
-  await page.locator('[data-close-case-study]').focus();
+  await page.keyboard.press('Tab');
+  await page.waitForFunction(
+    () => document.activeElement?.matches('[data-close-case-study]') === true
+  );
   const dialog = await page.evaluate(() => {
     const shell = document.querySelector('.case-study-shell');
     const close = document.querySelector('.case-study-close');
@@ -410,7 +419,10 @@ for (const theme of THEMES) {
     return {
       shell: shell ? getComputedStyle(shell).backgroundColor : null,
       close: close ? getComputedStyle(close).backgroundColor : null,
-      outline: `${focus.outlineWidth} ${focus.outlineStyle}`,
+      focused: document.activeElement === close,
+      focusVisible: document.activeElement?.matches(':focus-visible') ?? false,
+      outlineWidth: parseFloat(focus.outlineWidth),
+      outlineStyle: focus.outlineStyle,
     };
   });
   const expectedPage = theme === 'dark' ? 'rgb(8, 8, 10)' : 'rgb(244, 247, 249)';
@@ -421,7 +433,10 @@ for (const theme of THEMES) {
     `${theme} dialog, focus and dialog copy remain readable`,
     dialog.shell === expectedPage &&
       dialog.close === expectedClose &&
-      dialog.outline !== '0px none' &&
+      dialog.focused &&
+      dialog.focusVisible &&
+      dialog.outlineStyle !== 'none' &&
+      dialog.outlineWidth > 0 &&
       contrastFailures.length === 0,
     JSON.stringify({ dialog, contrastFailures: contrastFailures.slice(0, 3) })
   );
