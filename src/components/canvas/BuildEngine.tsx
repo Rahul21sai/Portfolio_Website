@@ -11,11 +11,20 @@ import * as THREE from 'three';
 import { scrollSignal } from '../../design/scrollSignal';
 import { useInView } from '../../hooks/useInView';
 import {
+  BUILD_ENGINE_PALETTES,
+  type BuildEnginePalette,
+  type Theme,
+} from '../../theme/themePalette';
+import {
   createPhaseTargets,
   getBuildPhase,
   writeInterpolatedPositions,
 } from './buildEngineModel';
 import { StaticBuildEngine } from './StaticBuildEngine';
+
+export interface BuildEngineProps {
+  theme: Theme;
+}
 
 const NODE_COUNT = 48;
 const PULSE_COUNT = 52;
@@ -126,11 +135,13 @@ function Scene({
   animate,
   wrapperRef,
   statusRef,
+  palette,
 }: {
   pointer: MutableRefObject<{ x: number; y: number }>;
   animate: boolean;
   wrapperRef: MutableRefObject<HTMLDivElement | null>;
   statusRef: MutableRefObject<HTMLSpanElement | null>;
+  palette: BuildEnginePalette;
 }) {
   const targets = useMemo(() => createPhaseTargets(NODE_COUNT), []);
   const positions = useMemo(() => new Float32Array(NODE_COUNT * 3), []);
@@ -143,6 +154,17 @@ function Scene({
   const camZ = useRef(CAM_START);
   const phaseRef = useRef(getBuildPhase(scrollSignal.progress));
   const dummy = useMemo(() => new THREE.Object3D(), []);
+  const latticeMaterialRef = useRef<THREE.PointsMaterial>(null);
+  const edgeMaterialRef = useRef<THREE.LineBasicMaterial>(null);
+  const nodeMaterialRef = useRef<THREE.MeshBasicMaterial>(null);
+  const pulseMaterialRef = useRef<THREE.PointsMaterial>(null);
+
+  useEffect(() => {
+    latticeMaterialRef.current?.color.set(palette.structure);
+    edgeMaterialRef.current?.color.set(palette.structure);
+    nodeMaterialRef.current?.color.set(palette.structure);
+    pulseMaterialRef.current?.color.set(palette.signal);
+  }, [palette]);
 
   const pulses = useMemo(() => {
     const random = createRng(77001);
@@ -251,7 +273,8 @@ function Scene({
     <group ref={groupRef}>
       <points geometry={latticeGeometry}>
         <pointsMaterial
-          color="#F4F1EA"
+          ref={latticeMaterialRef}
+          color={palette.structure}
           size={0.035}
           sizeAttenuation
           transparent
@@ -260,15 +283,27 @@ function Scene({
         />
       </points>
       <lineSegments geometry={edgeGeometry}>
-        <lineBasicMaterial color="#F4F1EA" transparent opacity={0.24} depthWrite={false} />
+        <lineBasicMaterial
+          ref={edgeMaterialRef}
+          color={palette.structure}
+          transparent
+          opacity={0.24}
+          depthWrite={false}
+        />
       </lineSegments>
       <instancedMesh ref={nodesRef} args={[undefined, undefined, NODE_COUNT]}>
         <octahedronGeometry args={[0.085, 0]} />
-        <meshBasicMaterial color="#F4F1EA" transparent opacity={0.78} />
+        <meshBasicMaterial
+          ref={nodeMaterialRef}
+          color={palette.structure}
+          transparent
+          opacity={0.78}
+        />
       </instancedMesh>
       <points ref={pulsesRef} geometry={pulseGeometry}>
         <pointsMaterial
-          color="#E8A33D"
+          ref={pulseMaterialRef}
+          color={palette.signal}
           size={0.13}
           sizeAttenuation
           transparent
@@ -281,7 +316,8 @@ function Scene({
   );
 }
 
-export function BuildEngine() {
+export function BuildEngine({ theme }: BuildEngineProps) {
+  const palette = BUILD_ENGINE_PALETTES[theme];
   const { ref: wrapperRef, inView } = useInView<HTMLDivElement>({
     rootMargin: '0px',
     threshold: 0,
@@ -313,6 +349,9 @@ export function BuildEngine() {
       ref={wrapperRef}
       data-build-engine
       data-build-phase="specify"
+      data-build-theme={theme}
+      data-build-structure={palette.structure}
+      data-build-signal={palette.signal}
       className="build-engine"
       aria-hidden="true"
     >
@@ -337,6 +376,7 @@ export function BuildEngine() {
           animate={animate}
           wrapperRef={wrapperRef}
           statusRef={statusRef}
+          palette={palette}
         />
       </Canvas>
     </div>

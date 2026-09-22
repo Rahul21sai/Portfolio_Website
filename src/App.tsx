@@ -17,6 +17,7 @@ import { useIsBelowDesktop } from './hooks/useMediaQuery';
 import { useReducedMotion } from './hooks/useReducedMotion';
 import { useWebGLSupport } from './hooks/useWebGLSupport';
 import { useCaseStudyRoute } from './hooks/useCaseStudyRoute';
+import { useTheme } from './theme/themeContext';
 import { startScrollSignal } from './design/scrollSignal';
 import './design/tokens.css';
 
@@ -35,6 +36,7 @@ const BuildEngine = lazy(() =>
  * loading and WebGL failure all render authored SVG without fetching Three/R3F.
  */
 export default function App() {
+  const theme = useTheme();
   const belowDesktop = useIsBelowDesktop();
   const reduce = useReducedMotion();
   const webGL = useWebGLSupport(!belowDesktop && !reduce);
@@ -52,7 +54,7 @@ export default function App() {
         {useLiveEngine ? (
           <BuildEngineBoundary>
             <Suspense fallback={<StaticBuildEngine />}>
-              <BuildEngine />
+              <BuildEngine theme={theme.resolvedTheme} />
             </Suspense>
           </BuildEngineBoundary>
         ) : (

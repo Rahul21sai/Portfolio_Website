@@ -16,7 +16,7 @@
  */
 import { chromium } from 'playwright-core';
 import { existsSync, readFileSync } from 'node:fs';
-import { decodePng, regionContrast, luminance, parseRgb } from './pixel-contrast.mjs';
+import { measureSceneContrast, settleSceneReveals } from './scene-contrast.mjs';
 
 const URL = process.argv[2] ?? 'http://localhost:5173/';
 const THEME_STORAGE_KEY = 'rahul-portfolio-theme';
@@ -860,140 +860,35 @@ async function drawRate(page, ms = 1200) {
  * guesswork — the first version of the persistent layer measured 1.47:1 on body
  * copy while looking fine to the eye.
  */
-{
-  const page = await browser.newPage({
-    viewport: { width: 1440, height: 900 },
-    deviceScaleFactor: 1,
-  });
+for (const theme of THEMES) {
+  const page = await createThemePage({ systemTheme: theme, storedTheme: theme });
   await page.goto(URL, { waitUntil: 'networkidle' });
   await page.waitForSelector('canvas', { timeout: 20000 });
-
-  await page.evaluate(async () => {
-    const step = window.innerHeight * 0.6;
-    for (let y = 0; y < document.body.scrollHeight; y += step) {
-      window.scrollTo(0, y);
-      await new Promise((r) => setTimeout(r, 200));
-    }
-    window.scrollTo(0, 0);
-  });
-  await page.waitForTimeout(1400);
-
-  const SELECTORS = ['h1', 'h2', 'h3', 'p', 'li', 'dd', 'dt', 'label'];
-  const measured = [];
-
-  for (const depth of [0, 0.3, 0.6]) {
-    await page.evaluate((d) => {
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      window.scrollTo(0, max * d);
-    }, depth);
-    await page.waitForTimeout(1000);
-
-    const targets = await page.evaluate((selectors) => {
-      const out = [];
-      const headerBottom = document.querySelector('header')?.getBoundingClientRect().bottom ?? 0;
-      for (const el of document.querySelectorAll(selectors.join(','))) {
-        const text = (el.textContent || '').trim();
-        if (!text) continue;
-        if (el.closest('[aria-hidden="true"]')) continue;
-
-        // Skip containers, but keep elements whose children are inline — the
-        // display headings wrap every word in a span.
-        const hasBlockChild = [...el.children].some((c) => {
-          const d = getComputedStyle(c).display;
-          return (
-            (d === 'block' || d === 'flex' || d === 'grid' || d === 'list-item') &&
-            (c.textContent || '').trim().length > 0
-          );
-        });
-        if (hasBlockChild) continue;
-
-        const r = el.getBoundingClientRect();
-        if (r.width < 10 || r.height < 8) continue;
-        if (r.bottom < 4 || r.top > window.innerHeight - 4) continue;
-        const visibleTop = Math.max(headerBottom + 4, r.y + 2);
-        const visibleBottom = Math.min(window.innerHeight - 4, r.bottom - 2);
-        if (visibleBottom <= visibleTop) continue;
-
-        const cs = getComputedStyle(el);
-        if (cs.visibility === 'hidden' || +cs.opacity < 0.5) continue;
-        const alpha = cs.color.startsWith('rgba')
-          ? Number((cs.color.match(/[\d.]+/g) || [])[3] ?? 1)
-          : 1;
-        if (alpha < 0.1) continue;
-
-        const size = parseFloat(cs.fontSize);
-        out.push({
-          tag: el.tagName.toLowerCase(),
-          text: text.slice(0, 28),
-          color: cs.color,
-          size: Math.round(size),
-          large: size >= 24 || (size >= 18.66 && Number(cs.fontWeight) >= 700),
-          // Inset so an element's own 1px border is not sampled as background.
-          rect: {
-            x: r.x + 2,
-            y: visibleTop,
-            width: Math.max(1, r.width - 4),
-            height: visibleBottom - visibleTop,
-          },
-        });
-      }
-      return out;
-    }, SELECTORS);
-
-    if (targets.length === 0) continue;
-
-    // Remove only the glyphs. Hiding containers would also hide the `.readable`
-    // scrims, which are their descendants, and report failures the page does not
-    // actually have.
-    await page.addStyleTag({
-      content:
-        '#__probe main *,#__probe header *,#__probe footer *{color:transparent!important;' +
-        '-webkit-text-fill-color:transparent!important;text-shadow:none!important}',
-    });
-    await page.evaluate(() => document.documentElement.setAttribute('id', '__probe'));
-    await page.waitForTimeout(250);
-    const shot = await page.screenshot({ type: 'png' });
-    await page.evaluate(() => document.documentElement.removeAttribute('id'));
-
-    const png = decodePng(shot);
-    for (const t of targets) {
-      const textLum = luminance(...parseRgb(t.color));
-      const stats = regionContrast(png, t.rect, textLum, 1);
-      if (!stats) continue;
-      measured.push({
-        tag: t.tag,
-        text: t.text,
-        size: t.size,
-        need: t.large ? 3 : 4.5,
-        worst: stats.p005,
-      });
-    }
-  }
-
-  await page.close();
-
-  const failing = measured.filter((m) => m.worst < m.need);
-  const worst = measured.reduce((acc, m) => Math.min(acc, m.worst), Infinity);
-
-  // Coverage guard: if the selectors or filters ever stop matching display type,
-  // this check would pass vacuously.
-  const headings = measured.filter((m) => m.tag === 'h1' || m.tag === 'h2').length;
+  await settleSceneReveals(page);
+  const measured = await measureSceneContrast(page);
+  const failing = measured.filter((result) => result.worst < result.need);
+  const headings = measured.filter(
+    (result) => result.tag === 'h1' || result.tag === 'h2'
+  ).length;
+  const worst = measured.reduce(
+    (current, result) => Math.min(current, result.worst),
+    Infinity
+  );
   record(
-    'pixel-contrast probe covers body copy and headings',
+    `${theme} pixel-contrast probe covers body copy and headings`,
     measured.length >= 25 && headings > 0,
     `${measured.length} regions, ${headings} headings`
   );
-
   record(
-    'text over the WebGL scene meets AA (measured in pixels)',
+    `${theme} text over the WebGL scene meets AA`,
     failing.length === 0,
     failing.length
-      ? failing
-          .slice(0, 3)
-          .map((f) => `${f.tag} "${f.text}" ${f.size}px ${f.worst.toFixed(2)}:1 needs ${f.need}`)
-          .join(' | ')
-      : `worst sustained ${Number.isFinite(worst) ? worst.toFixed(2) : 'n/a'}:1`
+      ? failing.slice(0, 3).map((failure) =>
+          `${failure.tag} "${failure.text}" ${failure.worst.toFixed(2)}:1 needs ${failure.need}`
+        ).join(' | ')
+      : `worst sustained ${worst.toFixed(2)}:1`
   );
+  await page.close();
 }
 
 // ------------------------------------------------------- no dead links in DOM
@@ -1178,6 +1073,50 @@ for (const vp of [
   } else {
     record('Build Engine follows the approved four-phase map', false, 'engine missing');
   }
+  await page.close();
+}
+
+{
+  const page = await createThemePage({ systemTheme: 'dark', storedTheme: 'dark' });
+  await instrumentDrawCalls(page);
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  await page.waitForSelector('[data-build-engine] canvas', { timeout: 15000 });
+  await page.waitForTimeout(900);
+  const originalCanvas = await page.locator('[data-build-engine] canvas').elementHandle();
+  const before = await page.locator('[data-build-engine]').evaluate((element) => ({
+    theme: element.getAttribute('data-build-theme'),
+    structure: element.getAttribute('data-build-structure'),
+    signal: element.getAttribute('data-build-signal'),
+  }));
+  await page.getByRole('button', { name: 'Use light theme' }).click();
+  await page.waitForFunction(
+    () => document.querySelector('[data-build-engine]')?.getAttribute('data-build-theme') === 'light'
+  );
+  const after = await page.locator('[data-build-engine]').evaluate((element) => ({
+    theme: element.getAttribute('data-build-theme'),
+    structure: element.getAttribute('data-build-structure'),
+    signal: element.getAttribute('data-build-signal'),
+    canvases: document.querySelectorAll('canvas').length,
+  }));
+  const sameCanvas = await page.evaluate(
+    (canvas) => document.querySelector('[data-build-engine] canvas') === canvas,
+    originalCanvas
+  );
+  const rate = await drawRate(page);
+  record(
+    'theme switch updates Build Engine palette without replacing its canvas',
+    before.theme === 'dark' &&
+      before.structure === '#F4F1EA' &&
+      before.signal === '#E8A33D' &&
+      after.theme === 'light' &&
+      after.structure === '#111820' &&
+      after.signal === '#8B5200' &&
+      after.canvases === 1 &&
+      sameCanvas &&
+      rate > 5,
+    JSON.stringify({ before, after, sameCanvas, rate })
+  );
+  await originalCanvas?.dispose();
   await page.close();
 }
 
