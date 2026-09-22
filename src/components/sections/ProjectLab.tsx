@@ -42,19 +42,20 @@ export function ProjectLab() {
             <motion.article
               key={project.slug}
               data-lab-project={project.slug}
+              data-project-status={project.status}
               variants={revealUp(reduce, 12)}
               className="grid gap-x-8 gap-y-5 py-8 md:grid-cols-12"
             >
               <div className="md:col-span-3">
-                <h3 className="text-xl font-medium text-bone">{project.title}</h3>
-                <p className="mt-2 font-mono text-label uppercase text-ash">
+                <h3 data-project-title className="text-xl font-medium text-bone">{project.title}</h3>
+                <p data-project-meta className="mt-2 font-mono text-label uppercase text-ash">
                   {project.kind} · {STATUS_COPY[project.status]}
                 </p>
               </div>
               <div className="md:col-span-6">
-                <p className="max-w-measure text-ash">{project.summary}</p>
+                <p data-project-summary className="max-w-measure text-ash">{project.summary}</p>
                 {project.outcome && (
-                  <p className="mt-4 font-mono text-label uppercase text-amber">
+                  <p data-project-outcome className="mt-4 font-mono text-label uppercase text-amber">
                     {project.outcome.value} · {project.outcome.label}
                   </p>
                 )}

@@ -1160,7 +1160,7 @@ for (const vp of [
 }
 
 // ----------------------------------------------------- project information architecture
-// The redesigned work narrative has three deep flagship studies and three
+// The redesigned work narrative has three deep flagship studies and four
 // deliberately secondary Lab entries. This is a behavioral content contract,
 // not a count derived from the underlying data array.
 {
@@ -1179,17 +1179,70 @@ for (const vp of [
   }));
 
   record(
-    'work is split into three flagship studies and three lab projects',
+    'work is split into three flagship studies and four lab projects',
     JSON.stringify(hierarchy.flagships) ===
       JSON.stringify(['aem-orchestrator', 'reviewmind', 'wanderlust-ai']) &&
       JSON.stringify(hierarchy.lab) ===
-        JSON.stringify(['pulseblr', 'gitguard', 'offline-rag']),
+        JSON.stringify(['pulseblr', 'proofclock', 'gitguard', 'offline-rag']),
     JSON.stringify(hierarchy)
   );
   record(
     'work and lab have accessible headings',
     hierarchy.workHeading === 'Selected work' && hierarchy.labHeading === 'Project lab',
     `${hierarchy.workHeading ?? 'missing'} / ${hierarchy.labHeading ?? 'missing'}`
+  );
+
+  const publicProjects = await page.evaluate(() =>
+    ['proofclock', 'pulseblr'].map((slug) => {
+      const article = document.querySelector(`[data-lab-project="${slug}"]`);
+      return {
+        slug,
+        status: article?.getAttribute('data-project-status'),
+        title: article?.querySelector('[data-project-title]')?.textContent?.trim(),
+        meta: article?.querySelector('[data-project-meta]')?.textContent?.replace(/\s+/g, ' ').trim(),
+        summary: article?.querySelector('[data-project-summary]')?.textContent?.replace(/\s+/g, ' ').trim(),
+        outcome: article?.querySelector('[data-project-outcome]')?.textContent?.replace(/\s+/g, ' ').trim(),
+        links: Object.fromEntries(
+          [...(article?.querySelectorAll('a') ?? [])].map((anchor) => [
+            anchor.textContent?.trim(),
+            anchor.getAttribute('href'),
+          ])
+        ),
+      };
+    })
+  );
+  record(
+    'ProofClock and PulseBLR expose exact healthy public links',
+    JSON.stringify(publicProjects) ===
+      JSON.stringify([
+        {
+          slug: 'proofclock',
+          status: 'shipped',
+          title: 'ProofClock',
+          meta: 'legal deadline engine · Shipped',
+          summary:
+            'A human-bound statutory-clock engine that separates deterministic deadlines from optional AI extraction.',
+          outcome: '110 tests · verified',
+          links: {
+            Source: 'https://github.com/Rahul21sai/AI-Legal',
+            Live: 'https://proofclock-legal.vercel.app/',
+          },
+        },
+        {
+          slug: 'pulseblr',
+          status: 'shipped',
+          title: 'PulseBLR',
+          meta: 'Events aggregator · Shipped',
+          summary:
+            'Every tech event in Bangalore, scraped, de-duplicated, auto-tagged by an LLM and pushed to you before it sells out.',
+          outcome: '800+ · events tracked',
+          links: {
+            Source: 'https://github.com/Rahul21sai/PULSEBLR',
+            Live: 'https://pulseblr-u9f1.vercel.app/',
+          },
+        },
+      ]),
+    JSON.stringify(publicProjects)
   );
 
   await page.close();
