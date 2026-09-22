@@ -111,6 +111,17 @@ for (const theme of THEMES) {
   const mobile = await openPage(theme, 375, 812);
   await mobile.click('[aria-controls="mobile-menu"]');
   await mobile.waitForSelector('#mobile-menu [data-theme-toggle]');
+  await mobile.waitForFunction(() => {
+    const panel = document.querySelector('#mobile-menu');
+    if (!panel) return false;
+    const style = getComputedStyle(panel);
+    return (
+      style.visibility !== 'hidden' &&
+      Number(style.opacity) >= 0.99 &&
+      panel.getBoundingClientRect().height >= window.innerHeight &&
+      !panel.getAnimations().some((animation) => animation.playState === 'running')
+    );
+  });
   await mobile.screenshot({ path: `.preview/theme-${theme}-mobile-menu.png` });
   await mobile.close();
 }
