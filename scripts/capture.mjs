@@ -58,43 +58,61 @@ if (!siteOnly) {
 }
 
 // ----------------------------------------------------- review screenshots
-async function openPage(width, height) {
-  const page = await browser.newPage({ viewport: { width, height } });
+const THEME_STORAGE_KEY = 'rahul-portfolio-theme';
+const THEMES = ['dark', 'light'];
+
+async function openPage(theme, width, height) {
+  const page = await browser.newPage({
+    viewport: { width, height },
+    colorScheme: theme,
+  });
+  await page.addInitScript(
+    ({ key, value }) => localStorage.setItem(key, value),
+    { key: THEME_STORAGE_KEY, value: theme }
+  );
   await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 30_000 });
   await page.waitForSelector('#hero h1');
+  await page.waitForFunction(
+    (expected) => document.documentElement.dataset.theme === expected,
+    theme
+  );
   await page.waitForTimeout(900);
   return page;
 }
 
-const desktop = await openPage(1440, 900);
-await desktop.screenshot({ path: '.preview/build-engine-hero.png' });
-for (const slug of ['aem-orchestrator', 'reviewmind', 'wanderlust-ai']) {
-  const chapter = desktop.locator(`[data-case-study-slug="${slug}"]`);
-  await chapter.scrollIntoViewIfNeeded();
-  await desktop.waitForTimeout(800);
-  await chapter.screenshot({ path: `.preview/build-engine-${slug}.png` });
-}
-await desktop.click('[data-open-case-study="aem-orchestrator"]');
-await desktop.locator('dialog[data-case-study-panel][open]').screenshot({
-  path: '.preview/build-engine-panel.png',
-});
-await desktop.click('[data-close-case-study]');
-await desktop.evaluate(() => {
-  const contact = document.querySelector('#contact');
-  if (contact) window.scrollTo(0, contact.getBoundingClientRect().top + window.scrollY - 80);
-});
-await desktop.waitForTimeout(800);
-await desktop.screenshot({ path: '.preview/build-engine-contact.png' });
-await desktop.close();
+for (const theme of THEMES) {
+  const desktop = await openPage(theme, 1440, 900);
+  await desktop.screenshot({ path: `.preview/theme-${theme}-hero.png` });
 
-const mobile = await openPage(375, 812);
-await mobile.screenshot({ path: '.preview/build-engine-mobile-hero.png' });
-await mobile.locator('#work').scrollIntoViewIfNeeded();
-await mobile.waitForTimeout(600);
-await mobile.screenshot({ path: '.preview/build-engine-mobile-work.png' });
-await mobile.click('[data-open-case-study="aem-orchestrator"]');
-await mobile.waitForSelector('dialog[data-case-study-panel][open]');
-await mobile.screenshot({ path: '.preview/build-engine-mobile-panel.png' });
-await mobile.close();
+  await desktop.locator('[data-case-study-slug="aem-orchestrator"]').scrollIntoViewIfNeeded();
+  await desktop.waitForTimeout(800);
+  await desktop.screenshot({ path: `.preview/theme-${theme}-work.png` });
+
+  await desktop.click('[data-open-case-study="aem-orchestrator"]');
+  await desktop.locator('dialog[data-case-study-panel][open]').screenshot({
+    path: `.preview/theme-${theme}-panel.png`,
+  });
+  await desktop.click('[data-close-case-study]');
+
+  await desktop.locator('#recognition').scrollIntoViewIfNeeded();
+  await desktop.waitForTimeout(800);
+  await desktop.screenshot({ path: `.preview/theme-${theme}-recognition.png` });
+
+  await desktop.locator('#contact').scrollIntoViewIfNeeded();
+  await desktop.waitForTimeout(800);
+  await desktop.locator('#contact').screenshot({
+    path: `.preview/theme-${theme}-contact.png`,
+  });
+  await desktop.locator('footer').screenshot({
+    path: `.preview/theme-${theme}-footer.png`,
+  });
+  await desktop.close();
+
+  const mobile = await openPage(theme, 375, 812);
+  await mobile.click('[aria-controls="mobile-menu"]');
+  await mobile.waitForSelector('#mobile-menu [data-theme-toggle]');
+  await mobile.screenshot({ path: `.preview/theme-${theme}-mobile-menu.png` });
+  await mobile.close();
+}
 
 await browser.close();
