@@ -309,6 +309,39 @@ record(
   JSON.stringify({ light: policyLight, dark: policyDark })
 );
 
+async function policyFooterPalette(colorScheme) {
+  const page = await browser.newPage({
+    viewport: { width: 1024, height: 768 },
+    colorScheme,
+  });
+  await page.goto(new globalThis.URL('/coding-standards.html', URL).href, {
+    waitUntil: 'domcontentloaded',
+  });
+  const footer = await page.evaluate(() => ({
+    links: [...document.querySelectorAll('footer a')].map((link) => ({
+      text: link.textContent?.trim(),
+      href: link.getAttribute('href'),
+      color: getComputedStyle(link).color,
+    })),
+  }));
+  await page.close();
+  return footer;
+}
+const policyFooterLight = await policyFooterPalette('light');
+const policyFooterDark = await policyFooterPalette('dark');
+record(
+  'standalone standards footer reserves one signal link per system theme',
+  JSON.stringify(policyFooterLight.links) === JSON.stringify([
+    { text: 'Back to portfolio', href: '/', color: 'rgb(75, 89, 104)' },
+    { text: 'Read the code license', href: '/license.txt', color: 'rgb(139, 82, 0)' },
+  ]) &&
+    JSON.stringify(policyFooterDark.links) === JSON.stringify([
+      { text: 'Back to portfolio', href: '/', color: 'rgb(138, 134, 129)' },
+      { text: 'Read the code license', href: '/license.txt', color: 'rgb(232, 163, 61)' },
+    ]),
+  JSON.stringify({ light: policyFooterLight, dark: policyFooterDark })
+);
+
 // ---------------------------------------------------------- theme bootstrap
 for (const theme of THEMES) {
   const page = await createThemePage({ systemTheme: theme });
