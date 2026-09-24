@@ -315,6 +315,44 @@ record(
 const browser = await chromium.launch({ executablePath, args: ['--enable-unsafe-swiftshader'] });
 
 {
+  const page = await browser.newPage({ viewport: { width: 512, height: 512 } });
+  await page.goto(new globalThis.URL('/favicon.svg', URL).href, { waitUntil: 'domcontentloaded' });
+  const mark = await page.evaluate(() => {
+    const boxes = [...document.querySelectorAll('path')].map((path) => {
+      const { x, y, width, height } = path.getBBox();
+      return { x, y, width, height, right: x + width, bottom: y + height };
+    });
+    const union = {
+      x: Math.min(...boxes.map((box) => box.x)),
+      y: Math.min(...boxes.map((box) => box.y)),
+      right: Math.max(...boxes.map((box) => box.right)),
+      bottom: Math.max(...boxes.map((box) => box.bottom)),
+    };
+    return {
+      boxes,
+      union: {
+        ...union,
+        centerX: (union.x + union.right) / 2,
+        centerY: (union.y + union.bottom) / 2,
+      },
+    };
+  });
+  const safe = 48;
+  record(
+    'RV foreground paths keep a centered safe area',
+    mark.boxes.length === 2 &&
+      mark.union.x >= safe &&
+      mark.union.y >= safe &&
+      mark.union.right <= 512 - safe &&
+      mark.union.bottom <= 512 - safe &&
+      Math.abs(mark.union.centerX - 256) <= 4 &&
+      Math.abs(mark.union.centerY - 256) <= 4,
+    JSON.stringify(mark)
+  );
+  await page.close();
+}
+
+{
   const page = await browser.newPage({ viewport: { width: 1024, height: 768 } });
   const licenseResponse = await page.request.get(
     new globalThis.URL('/license.txt', URL).href

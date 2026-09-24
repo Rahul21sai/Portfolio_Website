@@ -25,7 +25,7 @@ npm run measure   # pixel contrast measured over the live WebGL scene
 npm run capture -- --site-only # regenerate OG + review captures, no external demos
 ```
 
-There is no unit-test runner configured. The complete gate is `npm run build`, `npm run lint`, `npm run verify`, and `npm run measure` with a dev server running.
+There is no unit-test runner configured. With a live dev server, the complete gate is `npm run build`, `npm run lint`, `npm run verify`, `npm run measure`, and `npm run capture -- --site-only`, then inspect the generated captures.
 
 ## Editing content
 

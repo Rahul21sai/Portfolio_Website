@@ -20,7 +20,7 @@ npm run measure   # measured contrast of every text run over the WebGL scene
 npm run preview   # serve the production build
 ```
 
-**There is no unit-test runner** — no Jest, no Vitest, no test files. Don't claim tests pass. The gate is `npm run build` + `npm run lint` + `npm run verify`.
+**There is no unit-test runner** — no Jest, no Vitest, no test files. Don't claim tests pass. With a live dev server, the completion gate is `npm run build` + `npm run lint` + `npm run verify` + `npm run measure` + `npm run capture -- --site-only`, then inspect the generated captures.
 
 `npm run verify` (`scripts/verify.mjs`) drives a real Chrome/Edge via `playwright-core`, covering horizontal overflow, hero bounds, phase mapping, draw-call gating, mobile/reduced-motion non-fetch, WebGL fallback, case-study history/focus/scroll behavior, project-media fallback, intercepted contact states, metadata, contrast and navigation.
 
@@ -177,7 +177,6 @@ Keep `vercel.json` to schema-valid keys only — no `_comment` or other unknown 
 
 ## Known gaps
 
-- **`public/resume.pdf` does not exist.** Add it and set `contact.resume = '/resume.pdf'` to light up the download in the nav, mobile menu and contact section.
 - **The WanderlustAI demo returns HTTP 500.** `demo` is `null` for it until redeployed. ReviewMind cold-starts behind Render, so production uses the authored diagram and capture writes only a heading-verified review candidate.
 - Publication `url`s are `null` — no DOI or Scholar link has been supplied.
 - `public/og.png` is a generated artifact committed to the repo. Re-run `npm run capture -- --site-only` after changing the hero statement or `public/og.html`, or the share card will disagree with the site.
