@@ -15,7 +15,8 @@
  * Usage: node scripts/verify.mjs [url]
  */
 import { chromium } from 'playwright-core';
-import { existsSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { measureSceneContrast, settleSceneReveals } from './scene-contrast.mjs';
 
 const URL = process.argv[2] ?? 'http://localhost:5173/';
@@ -183,6 +184,23 @@ function readRepoBytes(path) {
     return null;
   }
 }
+function sha256(value) {
+  return createHash('sha256').update(value).digest('hex');
+}
+function packageNameFromLockPath(path) {
+  const installedPath = path.split('node_modules/').at(-1);
+  const parts = installedPath?.split('/') ?? [];
+  return parts[0]?.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0];
+}
+function extractUpstreamLicense(text, source) {
+  const startMarker = `BEGIN LICENSE TEXT: ${source}\n`;
+  const endMarker = `\nEND LICENSE TEXT: ${source}`;
+  const start = text?.indexOf(startMarker) ?? -1;
+  if (start < 0) return null;
+  const bodyStart = start + startMarker.length;
+  const end = text.indexOf(endMarker, bodyStart);
+  return end < 0 ? null : text.slice(bodyStart, end).trimEnd();
+}
 function pngDimensions(bytes) {
   if (!bytes || bytes.length < 24 || bytes.toString('ascii', 1, 4) !== 'PNG') return null;
   return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
@@ -214,6 +232,10 @@ const policyDocs = {
   license: readRepoText('LICENSE'),
   standards: readRepoText('CODING_STANDARDS.md'),
   notices: readRepoText('THIRD_PARTY_NOTICES.md'),
+};
+const thirdPartyLicenses = {
+  canonical: readRepoText('THIRD_PARTY_LICENSES.txt'),
+  public: readRepoText('public/third-party-licenses.txt'),
 };
 
 const faviconSvg = readRepoText('public/favicon.svg');
@@ -296,6 +318,106 @@ record(
 
 const packageJson = JSON.parse(readRepoText('package.json') ?? '{}');
 const packageLock = JSON.parse(readRepoText('package-lock.json') ?? '{}');
+const productionPackages = Object.entries(packageLock.packages ?? {})
+  .filter(([path, metadata]) => path.startsWith('node_modules/') && metadata.dev !== true)
+  .map(([path, metadata]) => ({
+    path,
+    marker: `${packageNameFromLockPath(path)}@${metadata.version}`,
+  }));
+const missingPackageMarkers = productionPackages
+  .filter(({ marker }) => !thirdPartyLicenses.canonical?.includes(marker))
+  .map(({ marker }) => marker);
+record(
+  'third-party license inventory covers every production lockfile package',
+  productionPackages.length > 0 && missingPackageMarkers.length === 0,
+  `${productionPackages.length} packages; missing: ${missingPackageMarkers.join(', ') || 'none'}`
+);
+
+const installedLicenseBodies = productionPackages.flatMap(({ path, marker }) => {
+  try {
+    const licenseFile = readdirSync(repoFile(path)).find((file) =>
+      /^(license|licence|copying|notice)(\..*)?$/i.test(file)
+    );
+    if (!licenseFile) return [];
+    return [{ marker, body: readRepoText(`${path}/${licenseFile}`)?.trimEnd() }];
+  } catch {
+    return [];
+  }
+});
+const missingInstalledLicenseBodies = installedLicenseBodies
+  .filter(({ body }) => !body || !thirdPartyLicenses.canonical?.includes(body))
+  .map(({ marker }) => marker);
+record(
+  'third-party artifact includes every installed production license text',
+  installedLicenseBodies.length === 26 && missingInstalledLicenseBodies.length === 0,
+  `${installedLicenseBodies.length} installed texts; missing: ${missingInstalledLicenseBodies.join(', ') || 'none'}`
+);
+
+const upstreamLicenses = [
+  {
+    name: 'Geist LICENSE.txt',
+    source: 'https://raw.githubusercontent.com/vercel/geist-font/main/LICENSE.txt',
+    sha256: '05d27e17d7bda00d002bb5477750a3004f07ebb5fd4e3fdcdd2d53483250fd22',
+  },
+  {
+    name: 'Geist OFL.txt',
+    source: 'https://raw.githubusercontent.com/vercel/geist-font/main/OFL.txt',
+    sha256: 'e5e56b793839774266243b8dd89c618f2962f098a2076757a5f2839c27eaaabd',
+  },
+  {
+    name: '@react-three/fiber@8.18.0',
+    source: 'https://raw.githubusercontent.com/pmndrs/react-three-fiber/v8.18.0/LICENSE',
+    sha256: '3be49993ceed3833bcba9ea89abeffa273e86a758c6d865a4500ee864cfa1996',
+  },
+  {
+    name: '@studio-freight/lenis@1.0.42',
+    source: 'https://raw.githubusercontent.com/darkroomengineering/lenis/main/LICENSE',
+    sha256: '7d1896b31f2eed9f286b05faca067c4e35b2f109ae7c4ed5105220e2d2820228',
+  },
+];
+const invalidUpstreamLicenses = upstreamLicenses.filter(({ source, sha256: expected }) => {
+  const body = extractUpstreamLicense(thirdPartyLicenses.canonical, source);
+  return !body || sha256(body) !== expected;
+});
+record(
+  'Geist and unbundled runtime licenses match complete first-party texts',
+  invalidUpstreamLicenses.length === 0 &&
+    thirdPartyLicenses.canonical?.includes('Copyright (c) 2023 Vercel, in collaboration with basement.studio') &&
+    thirdPartyLicenses.canonical?.includes('Copyright 2024 The Geist Project Authors'),
+  invalidUpstreamLicenses.map(({ name }) => name).join(', ') || 'four exact upstream texts'
+);
+
+const representativeLicenseBodies = [
+  readRepoText('node_modules/react/LICENSE')?.trimEnd(),
+  readRepoText('node_modules/ieee754/LICENSE')?.trimEnd(),
+  readRepoText('node_modules/tslib/LICENSE.txt')?.trimEnd(),
+];
+record(
+  'complete MIT BSD-3-Clause and 0BSD license bodies are published',
+  representativeLicenseBodies.every(
+    (body) => body && thirdPartyLicenses.canonical?.includes(body)
+  ),
+  'React MIT, ieee754 BSD-3-Clause, tslib 0BSD'
+);
+
+const canonicalThirdPartyBytes = readRepoBytes('THIRD_PARTY_LICENSES.txt');
+const publicThirdPartyBytes = readRepoBytes('public/third-party-licenses.txt');
+record(
+  'canonical and public third-party artifacts are LF byte-equivalent',
+  canonicalThirdPartyBytes !== null &&
+    publicThirdPartyBytes !== null &&
+    canonicalThirdPartyBytes.equals(publicThirdPartyBytes) &&
+    !canonicalThirdPartyBytes.includes(13),
+  `${canonicalThirdPartyBytes?.length ?? 0}/${publicThirdPartyBytes?.length ?? 0} bytes`
+);
+
+record(
+  'third-party notices directly discover the public complete license route',
+  policyDocs.notices?.includes(
+    '[Complete third-party license texts](/third-party-licenses.txt)'
+  ) === true,
+  '/third-party-licenses.txt'
+);
 record(
   'private package publishes exact license repository and homepage metadata',
   packageJson.private === true &&
@@ -358,6 +480,10 @@ const browser = await chromium.launch({ executablePath, args: ['--enable-unsafe-
     new globalThis.URL('/license.txt', URL).href
   );
   const publicLicense = normalizeText(await licenseResponse.text());
+  const thirdPartyResponse = await page.request.get(
+    new globalThis.URL('/third-party-licenses.txt', URL).href
+  );
+  const publicThirdPartyLicenses = normalizeText(await thirdPartyResponse.text());
   const standardsResponse = await page.goto(
     new globalThis.URL('/coding-standards.html', URL).href,
     { waitUntil: 'domcontentloaded' }
@@ -365,6 +491,7 @@ const browser = await chromium.launch({ executablePath, args: ['--enable-unsafe-
   const policyPage = await page.evaluate(() => ({
     title: document.title,
     h1: document.querySelector('h1')?.textContent?.trim(),
+    favicon: document.querySelector('link[rel="icon"]')?.getAttribute('href'),
     sections: [...document.querySelectorAll('main section h2')].map((heading) =>
       heading.textContent?.trim()
     ),
@@ -377,6 +504,7 @@ const browser = await chromium.launch({ executablePath, args: ['--enable-unsafe-
       standardsResponse?.ok() === true &&
       policyPage.title === 'Engineering Standards — Naga Sai Rahul Vudumula' &&
       policyPage.h1 === 'Engineering standards' &&
+      policyPage.favicon === '/favicon.svg' &&
       JSON.stringify(policyPage.sections) === JSON.stringify([
         'Type safety and data',
         'Semantics and accessibility',
@@ -387,6 +515,11 @@ const browser = await chromium.launch({ executablePath, args: ['--enable-unsafe-
       ]) &&
       policyPage.home === 'Back to portfolio',
     JSON.stringify(policyPage)
+  );
+  record(
+    'public third-party license route serves the canonical artifact',
+    thirdPartyResponse.ok() && publicThirdPartyLicenses === thirdPartyLicenses.canonical,
+    `${thirdPartyResponse.status()} ${publicThirdPartyLicenses.length} characters`
   );
   await page.close();
 }
@@ -441,11 +574,21 @@ record(
   'standalone standards footer reserves one signal link per system theme',
   JSON.stringify(policyFooterLight.links) === JSON.stringify([
     { text: 'Back to portfolio', href: '/', color: 'rgb(75, 89, 104)' },
-    { text: 'Read the code license', href: '/license.txt', color: 'rgb(139, 82, 0)' },
+    { text: 'Read the code license', href: '/license.txt', color: 'rgb(75, 89, 104)' },
+    {
+      text: 'Read third-party licenses',
+      href: '/third-party-licenses.txt',
+      color: 'rgb(139, 82, 0)',
+    },
   ]) &&
     JSON.stringify(policyFooterDark.links) === JSON.stringify([
       { text: 'Back to portfolio', href: '/', color: 'rgb(138, 134, 129)' },
-      { text: 'Read the code license', href: '/license.txt', color: 'rgb(232, 163, 61)' },
+      { text: 'Read the code license', href: '/license.txt', color: 'rgb(138, 134, 129)' },
+      {
+        text: 'Read third-party licenses',
+        href: '/third-party-licenses.txt',
+        color: 'rgb(232, 163, 61)',
+      },
     ]),
   JSON.stringify({ light: policyFooterLight, dark: policyFooterDark })
 );

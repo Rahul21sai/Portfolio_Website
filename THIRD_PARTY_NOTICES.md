@@ -2,6 +2,8 @@
 
 The repository's MIT grant covers only original portfolio source code. Third-party software, fonts, trademarks, screenshots, and other assets retain their own terms.
 
+Complete upstream notices and license texts are published in the canonical [`THIRD_PARTY_LICENSES.txt`](THIRD_PARTY_LICENSES.txt) and at the directly served [Complete third-party license texts](/third-party-licenses.txt) route.
+
 ## Fonts
 
 The subset files `public/fonts/geist-sans-var.woff2` and `public/fonts/geist-mono-var.woff2` are from the Geist type family and remain available under the SIL Open Font License 1.1. They are not relicensed by this repository.

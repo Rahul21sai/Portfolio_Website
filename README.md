@@ -22,7 +22,7 @@ npm run preview   # serve the production build
 npm run lint      # eslint, --max-warnings 0
 npm run verify    # real-browser and repository-contract checks
 npm run measure   # pixel contrast measured over the live WebGL scene
-npm run capture -- --site-only # regenerate OG + review captures, no external demos
+npm run capture -- --site-only # regenerate RV icons, OG, and site/policy review captures
 ```
 
 There is no unit-test runner configured. With a live dev server, the complete gate is `npm run build`, `npm run lint`, `npm run verify`, `npm run measure`, and `npm run capture -- --site-only`, then inspect the generated captures.
@@ -43,9 +43,9 @@ Two conventions worth keeping:
 - **`null` means "do not render".** `demo: null`, `repo: null`, `url: null` and `resume: null` all cause their control to be omitted rather than rendering a dead link. The previous build shipped a "Read Paper" button pointing at `#` and a live-demo link to a URL returning HTTP 500.
 - **Derive counts from data.** Don't hardcode "6+ tools" above a list of five.
 
-## Adding the résumé
+## Maintaining the résumé
 
-Drop a PDF at `public/resume.pdf`, then set `resume: '/resume.pdf'` in `src/data/profile.ts`. Download controls appear in the nav, the mobile menu and the contact section automatically.
+The active résumé is authored at `resume/resume.html`, generated to `public/resume.pdf` with `node scripts/build-resume.mjs`, and already exposed through the nav, mobile menu, contact section and footer. After an edit, run `python scripts/verify-resume.py public/resume.pdf` and inspect `.preview/resume-page.png` before committing the regenerated PDF.
 
 ## Adding the share image
 
@@ -85,9 +85,9 @@ Flagship buttons open a native modal dialog at `#case-study/<slug>`. Back/Forwar
 
 ## License and engineering policy
 
-Original portfolio source code is MIT-licensed; biography and case-study copy, resumes, certificates, personal branding, achievement media, screenshots, fonts, third-party libraries/assets, and third-party trademarks are outside that grant. See [`LICENSE`](LICENSE) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+Original portfolio source code is MIT-licensed; biography and case-study copy, resumes, certificates, personal branding, achievement media, screenshots, fonts, third-party libraries/assets, and third-party trademarks are outside that grant. See [`LICENSE`](LICENSE), [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md), and the complete [`THIRD_PARTY_LICENSES.txt`](THIRD_PARTY_LICENSES.txt).
 
-The repository's change contracts live in [`CODING_STANDARDS.md`](CODING_STANDARDS.md). The same scope is available locally at `/coding-standards.html` and `/license.txt`, linked from the footer before any GitHub deployment exists.
+The repository's change contracts live in [`CODING_STANDARDS.md`](CODING_STANDARDS.md). Locally, `/coding-standards.html` serves those engineering standards, `/license.txt` serves only the unmodified portfolio-code MIT grant, and `/third-party-licenses.txt` serves the complete font and production-runtime notices. The standards and code-grant routes are linked from the portfolio footer; the standards page links all three scopes directly.
 
 Application branding is an original RV monogram. `public/favicon.svg` is the canonical artwork; `npm run capture -- --site-only` regenerates the committed 192px and 512px PNGs without adding a rasterizer dependency.
 

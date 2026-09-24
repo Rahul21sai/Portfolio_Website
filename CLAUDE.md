@@ -15,7 +15,7 @@ npm run dev       # Vite dev server → http://localhost:5173
 npm run build     # tsc type-check THEN vite build → dist/
 npm run lint      # eslint on ts/tsx, --max-warnings 0 (zero tolerance)
 npm run verify    # real-browser and repository-contract checks (dev server must be running)
-npm run capture -- --site-only # regenerate OG + review captures without external demos
+npm run capture -- --site-only # regenerate RV icons, OG, and site/policy review captures
 npm run measure   # measured contrast of every text run over the WebGL scene
 npm run preview   # serve the production build
 ```
@@ -161,9 +161,9 @@ There is exactly **one** `Canvas` in the app, and it is desktop-only.
 
 ## License, standards and original branding
 
-`LICENSE` applies MIT only to original portfolio source code. Personal copy/media, resumes, certificates, screenshots, fonts, third-party libraries/assets, and trademarks remain outside that grant; `public/license.txt` must stay byte-equivalent. `CODING_STANDARDS.md` is canonical, while `public/coding-standards.html` is the standalone system-light/dark local page. Footer URLs come from `policies` in `src/data/profile.ts`.
+`LICENSE` applies MIT only to original portfolio source code, and `public/license.txt` must stay byte-equivalent. `THIRD_PARTY_LICENSES.txt` is the canonical complete font/production-runtime notice artifact; keep `public/third-party-licenses.txt` LF byte-equivalent and refresh its lockfile-derived package markers and exact license texts whenever production dependencies or redistributed fonts change. `CODING_STANDARDS.md` is canonical, while `public/coding-standards.html` is the standalone system-light/dark local page. The local scopes are distinct: `/coding-standards.html` is policy, `/license.txt` is only the code grant, and `/third-party-licenses.txt` is upstream licensing. Footer URLs come from `policies` in `src/data/profile.ts`.
 
-`public/favicon.svg` is the canonical original RV mark. `scripts/capture.mjs` renders `icon-192.png` and `icon-512.png`; do not restore `favicon.ico`, `logo192.png`, `logo512.png`, or framework branding.
+`public/favicon.svg` is the canonical original RV mark. `scripts/capture.mjs --site-only` renders `icon-192.png`, `icon-512.png`, the OG card, and site/policy review captures without external demos; do not restore `favicon.ico`, `logo192.png`, `logo512.png`, or framework branding.
 
 ReviewMind production media remains `null` until a separately reviewed product capture is deliberately promoted. Capture must wait for a visible heading matching `/ReviewMind/i`, reject Render interstitial text, and write only `.preview/reviewmind-product.png`; the authored review-loop diagram is the shipping fallback.
 
