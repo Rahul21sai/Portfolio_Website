@@ -167,7 +167,147 @@ function record(name, pass, detail) {
   console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${detail ? ` — ${detail}` : ''}`);
 }
 
+const repoFile = (path) => new globalThis.URL(`../${path}`, import.meta.url);
+const normalizeText = (value) => value.replace(/\r\n/g, '\n');
+function readRepoText(path) {
+  try {
+    return normalizeText(readFileSync(repoFile(path), 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+const MIT_BODY = `MIT License
+
+Copyright (c) 2026 Naga Sai Rahul Vudumula
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.`;
+
+const policyDocs = {
+  license: readRepoText('LICENSE'),
+  standards: readRepoText('CODING_STANDARDS.md'),
+  notices: readRepoText('THIRD_PARTY_NOTICES.md'),
+};
+
+record(
+  'root policy documents exist',
+  Object.values(policyDocs).every((value) => typeof value === 'string' && value.length > 0),
+  Object.entries(policyDocs)
+    .filter(([, value]) => !value)
+    .map(([name]) => name)
+    .join(', ') || 'LICENSE, CODING_STANDARDS.md, THIRD_PARTY_NOTICES.md'
+);
+
+record(
+  'LICENSE is the unmodified standard MIT grant',
+  policyDocs.license === `${MIT_BODY}\n`,
+  policyDocs.license ? 'exact MIT body' : 'LICENSE missing'
+);
+
+const requiredStandards = [
+  'strict TypeScript',
+  'null means omit',
+  'WCAG AA',
+  'prefers-reduced-motion',
+  'one live Canvas',
+  'private IBM or client material',
+  'intercepted',
+  'npm run build',
+  'npm run lint',
+  'npm run verify',
+  'npm run measure',
+];
+record(
+  'standards and notices preserve engineering and upstream-rights contracts',
+  requiredStandards.every((value) => policyDocs.standards?.includes(value)) &&
+    policyDocs.notices?.includes('SIL Open Font License 1.1') &&
+    policyDocs.notices?.includes('React Three Fiber') &&
+    policyDocs.notices?.includes('upstream licenses remain in force'),
+  'required standards and third-party license families'
+);
+
 const browser = await chromium.launch({ executablePath, args: ['--enable-unsafe-swiftshader'] });
+
+{
+  const page = await browser.newPage({ viewport: { width: 1024, height: 768 } });
+  const licenseResponse = await page.request.get(
+    new globalThis.URL('/license.txt', URL).href
+  );
+  const publicLicense = normalizeText(await licenseResponse.text());
+  const standardsResponse = await page.goto(
+    new globalThis.URL('/coding-standards.html', URL).href,
+    { waitUntil: 'domcontentloaded' }
+  );
+  const policyPage = await page.evaluate(() => ({
+    title: document.title,
+    h1: document.querySelector('h1')?.textContent?.trim(),
+    sections: [...document.querySelectorAll('main section h2')].map((heading) =>
+      heading.textContent?.trim()
+    ),
+    home: document.querySelector('a[href="/"]')?.textContent?.trim(),
+  }));
+  record(
+    'local policy routes match their canonical scope',
+    licenseResponse.ok() &&
+      publicLicense === policyDocs.license &&
+      standardsResponse?.ok() === true &&
+      policyPage.title === 'Engineering Standards — Naga Sai Rahul Vudumula' &&
+      policyPage.h1 === 'Engineering standards' &&
+      JSON.stringify(policyPage.sections) === JSON.stringify([
+        'Type safety and data',
+        'Semantics and accessibility',
+        'Tokens and themes',
+        'Motion and the Build Engine',
+        'Privacy and automation',
+        'Required gates',
+      ]) &&
+      policyPage.home === 'Back to portfolio',
+    JSON.stringify(policyPage)
+  );
+  await page.close();
+}
+
+async function policyPalette(colorScheme) {
+  const page = await browser.newPage({
+    viewport: { width: 1024, height: 768 },
+    colorScheme,
+  });
+  await page.goto(new globalThis.URL('/coding-standards.html', URL).href, {
+    waitUntil: 'domcontentloaded',
+  });
+  const palette = await page.evaluate(() => {
+    const style = getComputedStyle(document.body);
+    return { background: style.backgroundColor, color: style.color };
+  });
+  await page.close();
+  return palette;
+}
+const policyLight = await policyPalette('light');
+const policyDark = await policyPalette('dark');
+record(
+  'standalone standards page follows the system color scheme',
+  policyLight.background === 'rgb(244, 247, 249)' &&
+    policyLight.color === 'rgb(17, 24, 32)' &&
+    policyDark.background === 'rgb(8, 8, 10)' &&
+    policyDark.color === 'rgb(244, 241, 234)',
+  JSON.stringify({ light: policyLight, dark: policyDark })
+);
 
 // ---------------------------------------------------------- theme bootstrap
 for (const theme of THEMES) {

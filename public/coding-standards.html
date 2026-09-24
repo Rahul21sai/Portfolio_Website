@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Engineering Standards — Naga Sai Rahul Vudumula</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --page: #f4f7f9;
+        --surface: #e8edf1;
+        --text: #111820;
+        --muted: #4b5968;
+        --signal: #8b5200;
+        --line: rgb(17 24 32 / 16%);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --page: #08080a;
+          --surface: #121215;
+          --text: #f4f1ea;
+          --muted: #8a8681;
+          --signal: #e8a33d;
+          --line: rgb(244 241 234 / 16%);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { background: var(--page); }
+      body {
+        margin: 0;
+        background: var(--page);
+        color: var(--text);
+        font: 16px/1.7 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      a { color: var(--signal); text-underline-offset: 0.22em; }
+      a:focus-visible { outline: 2px solid var(--signal); outline-offset: 4px; }
+      main { width: min(100% - 2rem, 76rem); margin: 0 auto; padding: 4rem 0 6rem; }
+      header { max-width: 54rem; padding-bottom: 3rem; border-bottom: 1px solid var(--line); }
+      .eyebrow {
+        margin: 0 0 1rem;
+        color: var(--signal);
+        font: 700 0.75rem/1.4 ui-monospace, SFMono-Regular, Consolas, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      h1 { margin: 0; font-size: clamp(2.7rem, 8vw, 6.5rem); line-height: 0.96; letter-spacing: -0.055em; }
+      .lede { max-width: 46rem; margin: 1.5rem 0 0; color: var(--muted); font-size: 1.125rem; }
+      .grid { display: grid; gap: 1rem; margin-top: 2rem; }
+      section { padding: 1.5rem; border: 1px solid var(--line); background: var(--surface); }
+      h2 { margin: 0 0 0.75rem; font-size: 1.25rem; }
+      ul { margin: 0; padding-left: 1.25rem; }
+      li + li { margin-top: 0.45rem; }
+      code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+      footer { display: flex; flex-wrap: wrap; gap: 1.25rem; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+      @media (min-width: 760px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="eyebrow">Public engineering policy</p>
+        <h1>Engineering standards</h1>
+        <p class="lede">The contracts used to keep this portfolio truthful, accessible, performant, and safe to change.</p>
+      </header>
+      <div class="grid">
+        <section><h2>Type safety and data</h2><ul><li>Keep strict TypeScript, including unused-local and unused-parameter failures.</li><li>Keep public claims and links in typed data modules.</li><li><code>null</code> means omit an unavailable control; never render a placeholder link.</li><li>Derive counts from source data.</li></ul></section>
+        <section><h2>Semantics and accessibility</h2><ul><li>Preserve heading order, keyboard behavior, visible focus, and fixed-header clearance.</li><li>Meet WCAG AA contrast in both themes.</li><li>Expose control names and state through native semantics or ARIA.</li></ul></section>
+        <section><h2>Tokens and themes</h2><ul><li>Keep Tailwind and CSS semantic tokens synchronized.</li><li>Use the approved page, surface, text, line, and signal roles.</li><li>Use amber as a signal and keep component rules overrideable.</li></ul></section>
+        <section><h2>Motion and the Build Engine</h2><ul><li>Honor <code>prefers-reduced-motion</code> with useful static output.</li><li>Keep one lazy desktop Canvas and unmount it when unavailable.</li><li>Preserve the authored fallback, resource disposal, inert scene layer, and measured contrast.</li></ul></section>
+        <section><h2>Privacy and automation</h2><ul><li>Do not publish private IBM or client material.</li><li>Distinguish authored work from work Rahul verified.</li><li>Intercept external requests in automation.</li><li>Require product-specific readiness before external-demo capture.</li></ul></section>
+        <section><h2>Required gates</h2><ul><li><code>npm run build</code></li><li><code>npm run lint</code></li><li><code>npm run verify</code></li><li><code>npm run measure</code></li><li><code>npm run capture -- --site-only</code> plus visual inspection</li></ul></section>
+      </div>
+      <footer><a href="/">Back to portfolio</a><a href="/license.txt">Read the code license</a></footer>
+    </main>
+  </body>
+</html>
