@@ -1,0 +1,5 @@
+# Canonical legal artifacts are byte-compared and must remain LF on every host.
+LICENSE text eol=lf
+THIRD_PARTY_LICENSES.txt text eol=lf
+public/license.txt text eol=lf
+public/third-party-licenses.txt text eol=lf
