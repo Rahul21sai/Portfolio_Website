@@ -84,9 +84,9 @@ Facts trace to Rahul's canonical profile at `~/.claude/rahul-profile.md`. Check 
 
 ### Positioning
 
-**Rahul is targeting SDE and AI engineering roles, so the site foregrounds what he builds, not what he verifies.** His day-to-day at IBM formally includes release QA on the IBM.com AEM platform, and that is deliberately not surfaced: `now.threads` leads with the AI-powered AEM Orchestrator and the MCP integrations, `capabilities` leads with AI engineering rather than enterprise, and the Contact heading names the target roles outright.
+**Rahul is targeting SDE and AI engineering roles, so the site foregrounds what he builds.** His day-to-day on the IBM.com AEM platform includes broader engineering and delivery responsibilities that do not need public operational detail: `now.threads` leads with the AI-powered AEM Orchestrator and the MCP integrations, `capabilities` leads with AI engineering rather than enterprise, and the Contact heading names the target roles outright.
 
-This is emphasis, not fabrication — and the line matters. Don't reintroduce QA framing, and equally, **don't claim he authored the components he verified**. The Leadspace / Card Group / Feature Section list is QA work; `now.threads[2]` describes his AEM development in general terms for exactly that reason.
+This is emphasis, not fabrication — and the line matters. Don't reintroduce internal operational detail, and equally, **don't claim he authored work he only verified**. `now.threads[2]` describes his AEM development in general terms for exactly that reason.
 
 ## Styling conventions
 
@@ -136,7 +136,7 @@ It runs at 0.88 opacity with **no positional mask**. An earlier version faded th
 
 Legibility is handled per-block by **`.readable`** instead — a near-opaque ink field behind the block, feathered by a *fixed* distance on every side and applied only from `lg` up (below that there is no scene, and its 36px overhang caused real horizontal scroll at 375px). Two details matter: a radial gradient is the wrong shape, because scaled to a tall column it leaves the bottom tech tags at ~1.5:1; and apply it to **small `ash` copy, not whole columns** — scrimming the Hero's entire text block flattened the graph into a dark rectangle, while the bone display type needs no protection at 3:1.
 
-Current worst sustained contrast over the scene is ~5.29:1. **Run `npm run measure` after touching `.scene-layer` opacity, node brightness, or `.readable`.**
+Current worst sustained contrast over the scene is ~5.26:1. **Run `npm run measure` after touching `.scene-layer` opacity, node brightness, or `.readable`.**
 
 **Never set `frameloop="demand"` and animate from `useFrame` without calling `invalidate()`.** That combination froze the old scenes after roughly one frame. The live engine uses `'always'` only while in view and the tab is visible; otherwise it switches to `'demand'` and explicitly invalidates one settling frame.
 

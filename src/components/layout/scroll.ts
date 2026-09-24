@@ -9,9 +9,22 @@ import type Lenis from '@studio-freight/lenis';
  */
 
 let instance: Lenis | null = null;
+let lockRequested = false;
+
+function applyScrollLock() {
+  if (instance) {
+    document.documentElement.style.overflow = '';
+    if (lockRequested) instance.stop();
+    else instance.start();
+    return;
+  }
+
+  document.documentElement.style.overflow = lockRequested ? 'hidden' : '';
+}
 
 export function registerLenis(next: Lenis | null) {
   instance = next;
+  applyScrollLock();
 }
 
 /**
@@ -27,11 +40,36 @@ function fallbackBehavior(): ScrollBehavior {
   return reduce ? 'auto' : 'smooth';
 }
 
-export function scrollToSection(hash: string) {
-  const target = document.querySelector(hash);
-  if (!target) return;
-  if (instance) instance.scrollTo(target as HTMLElement, { offset: -80 });
-  else target.scrollIntoView({ behavior: fallbackBehavior(), block: 'start' });
+export function scrollToSection(
+  hash: string,
+  { immediate = false, focusHeading = false }: { immediate?: boolean; focusHeading?: boolean } = {}
+) {
+  if (!hash.startsWith('#')) return false;
+
+  let id: string;
+  try {
+    id = decodeURIComponent(hash.slice(1));
+  } catch {
+    return false;
+  }
+
+  const target = document.getElementById(id);
+  if (!target) return false;
+
+  const headerOffset = Math.ceil(
+    document.querySelector('header')?.getBoundingClientRect().bottom ?? 80
+  );
+  if (instance) {
+    instance.scrollTo(target, { offset: -headerOffset, immediate });
+  } else {
+    const top = Math.max(0, window.scrollY + target.getBoundingClientRect().top - headerOffset);
+    window.scrollTo({ top, behavior: immediate ? 'auto' : fallbackBehavior() });
+  }
+
+  if (focusHeading) {
+    target.querySelector<HTMLElement>('h1, h2')?.focus({ preventScroll: true });
+  }
+  return true;
 }
 
 export function scrollToTop() {
@@ -48,11 +86,6 @@ export function restoreScrollPosition(top: number) {
 
 /** Locks the page while the mobile menu overlay is open. */
 export function setScrollLocked(locked: boolean) {
-  if (!instance) {
-    // Reduced-motion path: no Lenis, so fall back to a native lock.
-    document.documentElement.style.overflow = locked ? 'hidden' : '';
-    return;
-  }
-  if (locked) instance.stop();
-  else instance.start();
+  lockRequested = locked;
+  applyScrollLock();
 }

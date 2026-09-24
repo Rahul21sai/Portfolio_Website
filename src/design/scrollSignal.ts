@@ -20,11 +20,27 @@ export interface ScrollSignal {
 export const scrollSignal: ScrollSignal = { progress: 0, velocity: 0, y: 0 };
 
 let started = false;
-let frame = 0;
+let readFrame = 0;
+let decayFrame = 0;
 let lastY = 0;
+const SETTLED_VELOCITY = 0.01;
+
+function scheduleDecay() {
+  if (!started || decayFrame) return;
+  if (Math.abs(scrollSignal.velocity) <= SETTLED_VELOCITY) {
+    scrollSignal.velocity = 0;
+    return;
+  }
+
+  decayFrame = requestAnimationFrame(() => {
+    decayFrame = 0;
+    scrollSignal.velocity *= 0.9;
+    scheduleDecay();
+  });
+}
 
 function read() {
-  frame = 0;
+  readFrame = 0;
   const y = window.scrollY;
   const max = document.documentElement.scrollHeight - window.innerHeight;
 
@@ -35,6 +51,16 @@ function read() {
   const delta = y - lastY;
   scrollSignal.velocity += (delta - scrollSignal.velocity) * 0.25;
   lastY = y;
+  scheduleDecay();
+}
+
+export function getScrollSignalDiagnostics() {
+  return {
+    started,
+    readScheduled: readFrame !== 0,
+    decayScheduled: decayFrame !== 0,
+    velocity: scrollSignal.velocity,
+  };
 }
 
 /** Idempotent — safe to call from multiple mount points and under StrictMode. */
@@ -42,19 +68,12 @@ export function startScrollSignal(): () => void {
   if (started) return () => {};
   started = true;
   lastY = window.scrollY;
+  scrollSignal.velocity = 0;
   read();
 
   const onScroll = () => {
-    if (!frame) frame = requestAnimationFrame(read);
+    if (!readFrame) readFrame = requestAnimationFrame(read);
   };
-
-  // Velocity must decay when scrolling stops, otherwise it latches at its last
-  // value and the scene keeps drifting.
-  const decay = () => {
-    if (!frame) scrollSignal.velocity *= 0.9;
-    tick = requestAnimationFrame(decay);
-  };
-  let tick = requestAnimationFrame(decay);
 
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onScroll, { passive: true });
@@ -62,8 +81,11 @@ export function startScrollSignal(): () => void {
   return () => {
     window.removeEventListener('scroll', onScroll);
     window.removeEventListener('resize', onScroll);
-    if (frame) cancelAnimationFrame(frame);
-    cancelAnimationFrame(tick);
+    if (readFrame) cancelAnimationFrame(readFrame);
+    if (decayFrame) cancelAnimationFrame(decayFrame);
+    readFrame = 0;
+    decayFrame = 0;
+    scrollSignal.velocity = 0;
     started = false;
   };
 }

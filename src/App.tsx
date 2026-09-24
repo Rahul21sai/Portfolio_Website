@@ -43,7 +43,10 @@ export default function App() {
   const useLiveEngine = !belowDesktop && !reduce && webGL === true;
   const { activeCaseStudy, openCaseStudy, closeCaseStudy } = useCaseStudyRoute();
 
-  useEffect(() => startScrollSignal(), []);
+  useEffect(() => {
+    if (!useLiveEngine) return;
+    return startScrollSignal();
+  }, [useLiveEngine]);
 
   return (
     <SmoothScroll>

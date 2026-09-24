@@ -20,15 +20,22 @@ export function SectionHead({
   index,
   title,
   className = '',
+  headingTabIndex,
 }: {
   index: string;
   title: string;
   className?: string;
+  headingTabIndex?: -1;
 }) {
   return (
     <div className={`flex items-baseline gap-4 ${className}`}>
       <span className="font-mono text-label uppercase text-amber">{index}</span>
-      <h2 className="font-mono text-label uppercase tracking-[0.12em] text-ash">{title}</h2>
+      <h2
+        tabIndex={headingTabIndex}
+        className="font-mono text-label uppercase tracking-[0.12em] text-ash"
+      >
+        {title}
+      </h2>
     </div>
   );
 }

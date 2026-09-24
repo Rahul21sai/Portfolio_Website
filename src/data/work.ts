@@ -7,7 +7,7 @@
  *  - ReviewMind was described as a customer-feedback sentiment platform. It is
  *    a feedback-driven GitHub PR reviewer.
  *  - AEM Orchestrator was tagged Java 8. The constraint is Java 11.
- *  - PulseBLR was missing entirely and is marked honestly as in progress.
+ *  - PulseBLR was missing entirely; it is now represented as shipped.
  *
  * `demo: null` means no reachable live URL. The WanderlustAI Cloud Run
  * deployment currently returns HTTP 500, so linking it would ship a dead link.

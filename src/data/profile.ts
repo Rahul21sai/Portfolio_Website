@@ -46,7 +46,7 @@ export const metrics = [
 export const now = {
   role: 'Application Developer',
   company: 'IBM',
-  team: 'Squad_Sitewide',
+  team: 'AEM platform engineering',
   platform: 'IBM.com AEM CMS platform',
   since: 'November 2025',
   location: 'Bengaluru, India',
@@ -127,10 +127,7 @@ export const contact = {
   email: 'nagasairahulvudumula@gmail.com',
   github: 'https://github.com/Rahul21sai',
   linkedin: 'https://www.linkedin.com/in/naga-sai-rahul-vudumula-93419524b/',
-  /**
-   * Set to '/resume.pdf' once the file exists in public/. While null the
-   * download control does not render, so no broken link ships.
-   */
+  /** Verified public artifact; set to null to omit every download control. */
   resume: '/resume.pdf' as string | null,
   formspree: 'https://formspree.io/f/xzdyynza',
 } as const;

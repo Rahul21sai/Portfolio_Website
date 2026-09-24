@@ -21,7 +21,7 @@ export function FlagshipWork({
           whileInView="visible"
           viewport={inView}
         >
-          <SectionHead index="01" title="Selected work" />
+          <SectionHead index="01" title="Selected work" headingTabIndex={-1} />
           <p className="readable mt-8 max-w-measure-wide text-display-m font-medium text-bone">
             Three systems, shown through the decisions that made them work.
           </p>

@@ -184,6 +184,28 @@ function readRepoBytes(path) {
     return null;
   }
 }
+
+function listRepoTextFiles(root) {
+  const files = [];
+  const visit = (relative) => {
+    for (const entry of readdirSync(repoFile(relative), { withFileTypes: true })) {
+      const path = `${relative}/${entry.name}`;
+      if (entry.isDirectory()) visit(path);
+      else if (/\.(?:html|md|ts|tsx)$/i.test(entry.name)) files.push(path);
+    }
+  };
+  visit(root);
+  return files;
+}
+
+async function scrollSignalDiagnostics(page) {
+  return page.evaluate(async () => {
+    const module = await import('/src/design/scrollSignal.ts');
+    return typeof module.getScrollSignalDiagnostics === 'function'
+      ? module.getScrollSignalDiagnostics()
+      : null;
+  });
+}
 function sha256(value) {
   return createHash('sha256').update(value).digest('hex');
 }
@@ -924,6 +946,21 @@ async function drawRate(page, ms = 1200) {
     `canvas screenshot ${(shot.length / 1024).toFixed(0)}KB (blank would be ~1-2KB)`
   );
 
+  await page.evaluate(() => window.scrollTo(0, 1200));
+  await page.waitForTimeout(120);
+  const movingSignal = await scrollSignalDiagnostics(page);
+  await page.waitForTimeout(2200);
+  const settledSignal = await scrollSignalDiagnostics(page);
+  record(
+    'live scroll signal decay stops scheduling after velocity settles',
+    movingSignal?.started === true &&
+      movingSignal.decayScheduled === true &&
+      settledSignal?.started === true &&
+      settledSignal.velocity === 0 &&
+      settledSignal.decayScheduled === false,
+    JSON.stringify({ movingSignal, settledSignal })
+  );
+
   await page.close();
 }
 
@@ -962,6 +999,12 @@ async function drawRate(page, ms = 1200) {
     'reduced motion does not fetch the Three.js scene',
     heavyRequests.length === 0,
     heavyRequests.slice(0, 2).join(' | ') || 'no heavy scene requests'
+  );
+  const signal = await scrollSignalDiagnostics(page);
+  record(
+    'reduced motion does not start the shared scroll signal',
+    signal?.started === false && signal.decayScheduled === false,
+    JSON.stringify(signal)
   );
 
   const contentVisible = await page.evaluate(() => {
@@ -1364,6 +1407,77 @@ for (const theme of THEMES) {
   await page.close();
 }
 
+// Public artifacts must not disclose IBM operational identifiers. Generic,
+// truthful IBM/AEM engineering and release-verification language remains valid.
+{
+  const forbiddenOperationalDetails = [
+    { label: 'internal squad label', pattern: /Squad_Sitewide/i },
+    { label: 'ADCMS ticket', pattern: /\bADCMS-\d+\b/i },
+    { label: 'numbered Sprint', pattern: /\bSprints?\s+\d+(?:\s*[-–]\s*\d+)?\b/i },
+    {
+      label: 'author instance',
+      pattern: /\bauthor(?:[-\s]+instance|[-.](?:dev|qa|stage|prod|p\d+|e\d+)\b)/i,
+    },
+    {
+      label: 'release-QA workflow',
+      pattern: /\b(?:release|component)[-\s]+QA\b|\bQA\s+(?:work|workflow)\b|\bQA(?:['’]?d|ed)\b/i,
+    },
+  ];
+  const publicSourceFiles = [
+    'README.md',
+    'CLAUDE.md',
+    'CODING_STANDARDS.md',
+    ...listRepoTextFiles('src'),
+    ...listRepoTextFiles('public'),
+    ...listRepoTextFiles('resume'),
+    ...listRepoTextFiles('docs/superpowers'),
+  ];
+  const sourceFailures = [];
+  for (const path of publicSourceFiles) {
+    const text = readRepoText(path);
+    if (text === null) continue;
+    for (const { label, pattern } of forbiddenOperationalDetails) {
+      const match = text.match(pattern);
+      if (!match) continue;
+      const line = text.slice(0, match.index).split('\n').length;
+      sourceFailures.push(`${path}:${line} ${label}`);
+    }
+  }
+  record(
+    'public source and design docs omit IBM operational identifiers',
+    sourceFailures.length === 0,
+    sourceFailures.slice(0, 6).join(' | ') || 'none'
+  );
+
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  const renderedText = await page.locator('body').innerText();
+  const renderedFailures = forbiddenOperationalDetails
+    .filter(({ pattern }) => pattern.test(renderedText))
+    .map(({ label }) => label);
+  record(
+    'rendered portfolio omits IBM operational identifiers',
+    renderedFailures.length === 0,
+    renderedFailures.join(', ') || 'none'
+  );
+  await page.close();
+}
+
+{
+  const html = readRepoText('public/404.html');
+  const page = await browser.newPage();
+  await page.setContent(html ?? '');
+  const recoveryLinks = await page
+    .locator('nav a')
+    .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
+  record(
+    '404 recovery keeps direct Selected work and Contact hashes',
+    recoveryLinks.includes('/#work') && recoveryLinks.includes('/#contact'),
+    JSON.stringify(recoveryLinks)
+  );
+  await page.close();
+}
+
 /*
  * ---------------------------------------------------------------- interaction
  * These four exist because the suite was passing 34/34 while mobile navigation
@@ -1418,6 +1532,56 @@ for (const theme of THEMES) {
   await page.close();
 }
 
+// Changing the OS motion preference destroys/recreates Lenis. The open menu's
+// desired lock must survive both transitions and release only when the menu closes.
+{
+  const page = await browser.newPage({
+    viewport: { width: 375, height: 812 },
+    reducedMotion: 'no-preference',
+  });
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(500);
+  await page.click('[aria-controls="mobile-menu"]');
+  await page.waitForTimeout(250);
+
+  const snapshot = () =>
+    page.evaluate(() => ({
+      open:
+        document.querySelector('[aria-controls="mobile-menu"]')?.getAttribute('aria-expanded') ===
+        'true',
+      stopped: document.documentElement.classList.contains('lenis-stopped'),
+      overflow: document.documentElement.style.overflow,
+    }));
+
+  const before = await snapshot();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForTimeout(400);
+  const reduced = await snapshot();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.waitForTimeout(400);
+  const restored = await snapshot();
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.waitForTimeout(400);
+  const closed = await snapshot();
+
+  record(
+    'mobile menu lock survives reduced-motion changes and releases on close',
+    before.open &&
+      before.stopped &&
+      reduced.open &&
+      !reduced.stopped &&
+      reduced.overflow === 'hidden' &&
+      restored.open &&
+      restored.stopped &&
+      restored.overflow !== 'hidden' &&
+      !closed.open &&
+      !closed.stopped &&
+      closed.overflow !== 'hidden',
+    JSON.stringify({ before, reduced, restored, closed })
+  );
+  await page.close();
+}
+
 // The canvas must UNMOUNT below lg, not be CSS-hidden. A display:none canvas
 // measures 0x0, which makes R3F skip configure(), so a frameloop change never
 // reaches the store and the loop renders forever into an invisible element.
@@ -1466,6 +1630,12 @@ for (const theme of THEMES) {
     'mobile uses the static engine without fetching Three.js',
     state.canvases === 0 && state.fallbacks === 1 && heavyRequests.length === 0,
     `${state.canvases} canvases, ${state.fallbacks} fallbacks, ${heavyRequests.length} heavy requests`
+  );
+  const signal = await scrollSignalDiagnostics(page);
+  record(
+    'mobile fallback does not start the shared scroll signal',
+    signal?.started === false && signal.decayScheduled === false,
+    JSON.stringify(signal)
   );
   await page.close();
 }
@@ -1601,6 +1771,12 @@ for (const vp of [
     state.canvases === 0 && state.fallbacks === 1,
     `${state.canvases} canvases, ${state.fallbacks} fallbacks`
   );
+  const signal = await scrollSignalDiagnostics(page);
+  record(
+    'WebGL failure does not start the shared scroll signal',
+    signal?.started === false && signal.decayScheduled === false,
+    JSON.stringify(signal)
+  );
   await page.close();
 }
 
@@ -1690,6 +1866,69 @@ for (const vp of [
     JSON.stringify(publicProjects)
   );
 
+  await page.close();
+}
+
+// --------------------------------------------------- ordinary hash navigation
+for (const id of ['work', 'contact', 'recognition']) {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(`${URL}#${id}`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(900);
+  const landing = await page.evaluate((targetId) => {
+    const target = document.getElementById(targetId);
+    return {
+      hash: location.hash,
+      y: Math.round(window.scrollY),
+      top: target ? Math.round(target.getBoundingClientRect().top) : null,
+      headerBottom: Math.round(document.querySelector('header')?.getBoundingClientRect().bottom ?? 0),
+      viewport: window.innerHeight,
+    };
+  }, id);
+  record(
+    `direct #${id} hash lands below the fixed header`,
+    landing.hash === `#${id}` &&
+      landing.y > 0 &&
+      landing.top !== null &&
+      landing.top >= landing.headerBottom - 1 &&
+      landing.top < landing.viewport,
+    JSON.stringify(landing)
+  );
+  await page.close();
+}
+
+{
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  await page.evaluate(() => {
+    history.pushState(null, '', '#work');
+    history.pushState(null, '', '#recognition');
+  });
+  await page.goBack();
+  await page.waitForTimeout(250);
+  const back = await page.evaluate(() => ({
+    hash: location.hash,
+    y: Math.round(window.scrollY),
+    top: Math.round(document.querySelector('#work')?.getBoundingClientRect().top ?? -1),
+    headerBottom: Math.round(document.querySelector('header')?.getBoundingClientRect().bottom ?? 0),
+  }));
+  await page.goForward();
+  await page.waitForTimeout(250);
+  const forward = await page.evaluate(() => ({
+    hash: location.hash,
+    y: Math.round(window.scrollY),
+    top: Math.round(document.querySelector('#recognition')?.getBoundingClientRect().top ?? -1),
+    headerBottom: Math.round(document.querySelector('header')?.getBoundingClientRect().bottom ?? 0),
+  }));
+  record(
+    'browser history lands ordinary hashes below the fixed header',
+    back.hash === '#work' &&
+      back.y > 0 &&
+      back.top >= back.headerBottom - 1 &&
+      forward.hash === '#recognition' &&
+      forward.y > 0 &&
+      forward.top >= forward.headerBottom - 1,
+    JSON.stringify({ back, forward })
+  );
   await page.close();
 }
 
@@ -1833,6 +2072,30 @@ for (const vp of [
     direct.open && direct.title === 'ReviewMind',
     JSON.stringify(direct)
   );
+  await page.click('[data-close-case-study]');
+  await page.waitForTimeout(900);
+  const closed = await page.evaluate(() => {
+    const work = document.querySelector('#work');
+    return {
+      hash: location.hash,
+      open: document.querySelector('dialog[data-case-study-panel]')?.open === true,
+      y: Math.round(window.scrollY),
+      top: work ? Math.round(work.getBoundingClientRect().top) : null,
+      headerBottom: Math.round(document.querySelector('header')?.getBoundingClientRect().bottom ?? 0),
+      focus: document.activeElement?.textContent?.trim(),
+      focusIsWorkHeading: document.activeElement === document.querySelector('#work h2'),
+    };
+  });
+  record(
+    'closing a direct case-study route lands at and focuses Work',
+    closed.hash === '#work' &&
+      !closed.open &&
+      closed.y > 0 &&
+      closed.top !== null &&
+      closed.top >= closed.headerBottom - 1 &&
+      closed.focusIsWorkHeading,
+    JSON.stringify(closed)
+  );
   await page.close();
 }
 
@@ -1843,10 +2106,23 @@ for (const vp of [
   const invalid = await page.evaluate(() => ({
     hash: location.hash,
     open: document.querySelector('dialog[data-case-study-panel]')?.open === true,
+    y: Math.round(window.scrollY),
+    top: Math.round(document.querySelector('#work')?.getBoundingClientRect().top ?? -1),
+    headerBottom: Math.round(document.querySelector('header')?.getBoundingClientRect().bottom ?? 0),
+    focusIsWorkHeading: document.activeElement === document.querySelector('#work h2'),
   }));
   record(
     'invalid case-study hashes fail closed',
     invalid.hash === '#work' && !invalid.open,
+    JSON.stringify(invalid)
+  );
+  record(
+    'invalid case-study hashes land at and focus Work',
+    invalid.hash === '#work' &&
+      !invalid.open &&
+      invalid.y > 0 &&
+      invalid.top >= invalid.headerBottom - 1 &&
+      invalid.focusIsWorkHeading,
     JSON.stringify(invalid)
   );
   await page.close();

@@ -5,7 +5,11 @@ import {
   type CaseStudy,
   type CaseStudySlug,
 } from '../data/caseStudies';
-import { restoreScrollPosition } from '../components/layout/scroll';
+import {
+  restoreScrollPosition,
+  scrollToSection,
+  setScrollLocked,
+} from '../components/layout/scroll';
 
 const PREFIX = '#case-study/';
 
@@ -25,34 +29,89 @@ function isInvalidCaseStudyHash(hash: string) {
 
 export function useCaseStudyRoute() {
   const initial = slugFromHash(window.location.hash);
+  const initialInvalidRef = useRef(isInvalidCaseStudyHash(window.location.hash));
   const [activeSlug, setActiveSlug] = useState<CaseStudySlug | null>(initial);
   const activeSlugRef = useRef<CaseStudySlug | null>(initial);
   const openerRef = useRef<HTMLElement | null>(null);
   const scrollRef = useRef(window.scrollY);
+  const navigationFrameRef = useRef(0);
+  const historyFrameRef = useRef(0);
 
-  const restoreContext = useCallback(() => {
-    requestAnimationFrame(() => {
-      restoreScrollPosition(scrollRef.current);
-      (openerRef.current ?? document.querySelector<HTMLElement>('#work h2'))?.focus();
+  const scheduleSectionNavigation = useCallback((hash: string, focusHeading = false) => {
+    if (!hash || hash.startsWith(PREFIX)) return;
+    if (navigationFrameRef.current) cancelAnimationFrame(navigationFrameRef.current);
+    navigationFrameRef.current = requestAnimationFrame(() => {
+      navigationFrameRef.current = 0;
+      scrollToSection(hash, { immediate: true, focusHeading });
     });
   }, []);
 
-  useEffect(() => {
-    if (isInvalidCaseStudyHash(window.location.hash)) {
-      history.replaceState(null, '', '#work');
-    }
+  const returnToWork = useCallback(() => {
+    if (navigationFrameRef.current) cancelAnimationFrame(navigationFrameRef.current);
+    navigationFrameRef.current = requestAnimationFrame(() => {
+      navigationFrameRef.current = 0;
+      setScrollLocked(false);
+      scrollToSection('#work', { immediate: true, focusHeading: true });
+    });
   }, []);
 
+  const restoreContext = useCallback(() => {
+    if (!openerRef.current) {
+      returnToWork();
+      return;
+    }
+    if (navigationFrameRef.current) cancelAnimationFrame(navigationFrameRef.current);
+    navigationFrameRef.current = requestAnimationFrame(() => {
+      navigationFrameRef.current = 0;
+      restoreScrollPosition(scrollRef.current);
+      openerRef.current?.focus({ preventScroll: true });
+    });
+  }, [returnToWork]);
+
   useEffect(() => {
-    const onHistory = () => {
+    if (initialInvalidRef.current) {
+      history.replaceState(null, '', '#work');
+      activeSlugRef.current = null;
+      openerRef.current = null;
+      setActiveSlug(null);
+      returnToWork();
+      return;
+    }
+    scheduleSectionNavigation(window.location.hash);
+  }, [returnToWork, scheduleSectionNavigation]);
+
+  useEffect(() => {
+    const handleHistory = () => {
       if (isInvalidCaseStudyHash(window.location.hash)) {
         history.replaceState(null, '', '#work');
+        activeSlugRef.current = null;
+        openerRef.current = null;
+        setActiveSlug(null);
+        returnToWork();
+        return;
       }
       const next = slugFromHash(window.location.hash);
-      if (activeSlugRef.current === next) return;
-      activeSlugRef.current = next;
-      setActiveSlug(next);
-      if (!next) restoreContext();
+      if (next) {
+        if (activeSlugRef.current === next) return;
+        activeSlugRef.current = next;
+        setActiveSlug(next);
+        return;
+      }
+      if (activeSlugRef.current) {
+        activeSlugRef.current = null;
+        setActiveSlug(null);
+        restoreContext();
+        return;
+      }
+      scheduleSectionNavigation(window.location.hash);
+    };
+
+    const onHistory = () => {
+      if (historyFrameRef.current) cancelAnimationFrame(historyFrameRef.current);
+      historyFrameRef.current = requestAnimationFrame(() => {
+        historyFrameRef.current = 0;
+        handleHistory();
+      });
     };
 
     window.addEventListener('popstate', onHistory);
@@ -60,8 +119,10 @@ export function useCaseStudyRoute() {
     return () => {
       window.removeEventListener('popstate', onHistory);
       window.removeEventListener('hashchange', onHistory);
+      if (historyFrameRef.current) cancelAnimationFrame(historyFrameRef.current);
+      if (navigationFrameRef.current) cancelAnimationFrame(navigationFrameRef.current);
     };
-  }, [restoreContext]);
+  }, [restoreContext, returnToWork, scheduleSectionNavigation]);
 
   const openCaseStudy = useCallback((slug: CaseStudySlug, opener: HTMLElement) => {
     scrollRef.current = window.scrollY;
@@ -72,15 +133,16 @@ export function useCaseStudyRoute() {
   }, []);
 
   const closeCaseStudy = useCallback(() => {
-    if (history.state?.caseStudyOverlay) {
+    if (history.state?.caseStudyOverlay && openerRef.current) {
       history.back();
       return;
     }
     history.replaceState(null, '', '#work');
     activeSlugRef.current = null;
+    openerRef.current = null;
     setActiveSlug(null);
-    restoreContext();
-  }, [restoreContext]);
+    returnToWork();
+  }, [returnToWork]);
 
   const activeCaseStudy: CaseStudy | null = activeSlug
     ? caseStudyBySlug.get(activeSlug) ?? null

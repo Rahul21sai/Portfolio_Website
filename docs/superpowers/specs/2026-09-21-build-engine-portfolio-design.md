@@ -69,7 +69,7 @@ Transitions interpolate across a narrow overlap rather than snapping at the boun
 1. **Hero / Build Engine**
    - Rahul's name, role, concise value proposition, location/availability, and two clear actions.
    - The first Build Engine state interlocks with the headline without reducing legibility.
-   - The headline speaks to AI/SDE outcomes, not QA work or employer branding alone.
+   - The headline speaks to AI/SDE outcomes, not internal operational process or employer branding alone.
 
    Approved hero content:
 

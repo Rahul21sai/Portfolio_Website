@@ -2,7 +2,7 @@
 
 Recruiter-first portfolio for an Application Developer building AI systems, developer tooling and Java/AEM platforms in Bengaluru.
 
-The interface is the **Build Engine**: one scroll-driven WebGL system that moves through Specify → Reason → Build → Ship, backed by authored SVG fallbacks for mobile, reduced motion and WebGL failure. Three flagship case studies show engineering decisions in depth; three smaller projects live in a compact Lab.
+The interface is the **Build Engine**: one scroll-driven WebGL system that moves through Specify → Reason → Build → Ship, backed by authored SVG fallbacks for mobile, reduced motion and WebGL failure. Three flagship case studies show engineering decisions in depth; four smaller projects live in a compact Lab.
 
 **Live:** https://portfolio-website-rosy-nu.vercel.app
 

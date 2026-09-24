@@ -137,7 +137,7 @@ All corrections trace to the canonical profile at `~/.claude/rahul-profile.md`.
 | Title "Prompt Wars Warmup" (repo name) | **WanderlustAI**; stack React 19, TS, Vite, Tailwind v4, Gemini, Firebase, Cloud Run |
 | ReviewMind = customer-feedback sentiment platform | **Feedback-driven GitHub PR reviewer**; Flask, GPT-4o-mini, PyGithub, generated `TEAM_STYLE.md` |
 | AEM Orchestrator tagged "Java 8" | **Java 11** |
-| IBM "2025 – Present", generic bullets | **Nov 2025 – Present**, Squad_Sitewide, IBM.com AEM platform, ADCMS tickets, Sprints 75–79, releases QA'd |
+| IBM "2025 – Present", generic bullets | **Nov 2025 – Present**, IBM.com AEM platform engineering, framed around public and verifiable engineering outcomes |
 | `publication.link = "#"` with `target="_blank"` | Link not rendered |
 | Location bound to `personalData.company` | Separate `location: "Bengaluru, India"` |
 | "Vudumula Naga Sai Rahul" | **Naga Sai Rahul Vudumula** — matches LinkedIn/GitHub so name search resolves |
