@@ -1608,6 +1608,7 @@ for (const vp of [
       credentialHeading: document.querySelector('[data-credentials-heading]')?.textContent?.trim(),
       credentials: [...document.querySelectorAll('[data-credential]')].map((node) => ({
         name: node.getAttribute('data-credential'),
+        visible: node.querySelector(':scope > span:last-child')?.textContent?.replace(/\s+/g, ' ').trim(),
         text: node.textContent?.replace(/\s+/g, ' ').trim(),
       })),
       body: document.body.textContent?.replace(/\s+/g, ' ') ?? '',
@@ -1648,11 +1649,25 @@ for (const vp of [
     'Claude Certified Developer — Foundations',
     'Claude Certified Associate — Foundations',
   ];
+  const expectedCredentials = [
+    { name: 'AEM Sites Developer (ADO-E128)', visible: '90%' },
+    { name: 'Cloud Practitioner', visible: 'Held' },
+    { name: 'Generative & Agentic AI Foundation', visible: 'Valid through Dec 15 2026' },
+    { name: 'Garage Essentials', visible: 'Issued Jan 11 2026' },
+    { name: 'Enterprise Design Thinking Practitioner', visible: 'Issued Jan 11 2026' },
+    { name: '2026 IBMer watsonx Challenge', visible: 'Issued Jul 28 2026' },
+    { name: 'Claude Certified Architect — Professional', visible: 'Valid through Sep 6 2027' },
+    { name: 'Claude Certified Architect — Foundations', visible: 'Valid through Sep 20 2027' },
+    { name: 'Claude Certified Developer — Foundations', visible: 'Valid through Aug 15 2027' },
+    { name: 'Claude Certified Associate — Foundations', visible: 'Valid through Aug 16 2027' },
+  ];
   record(
     'Recognition renders ten held credentials with verified dates',
     content.credentialHeading === 'Credentials' &&
       JSON.stringify(content.credentials.map((item) => item.name)) ===
         JSON.stringify(requiredCredentials) &&
+      JSON.stringify(content.credentials.map(({ name, visible }) => ({ name, visible }))) ===
+        JSON.stringify(expectedCredentials) &&
       content.credentials.every((item) => !item.text?.includes('In progress')) &&
       content.credentials.some((item) => item.text?.includes('Valid through Sep 6 2027')) &&
       content.credentials.some((item) => item.text?.includes('Issued Jul 28 2026')),

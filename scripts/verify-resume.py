@@ -105,8 +105,12 @@ assert not names or names.get("/JavaScript") is None, "PDF must not contain docu
 assert not contains_javascript_action(root.get("/OpenAction")), "PDF must not contain catalog /OpenAction JavaScript"
 assert not contains_javascript_action(root.get("/AA")), "PDF must not contain catalog /AA JavaScript"
 
+annotations = page.get("/Annots", [])
+assert len(annotations) == len(EXPECTED_URLS), (
+    f"expected {len(EXPECTED_URLS)} link annotations, found {len(annotations)}"
+)
 urls = set()
-for annotation_ref in page.get("/Annots", []):
+for annotation_ref in annotations:
     annotation = resolved(annotation_ref)
     assert annotation.get("/Subtype") == "/Link", f"unexpected annotation: {annotation.get('/Subtype')}"
     action = resolved(annotation.get("/A", {}))
@@ -130,5 +134,5 @@ subprocess.run(
     [renderer, "-f", "1", "-singlefile", "-png", "-r", "160", str(PDF), str(PREVIEW)],
     check=True,
 )
-print(f"verified one-page resume; {len(compact)} selectable chars; {len(urls)} URL annotations")
+print(f"verified one-page resume; {len(compact)} selectable chars; {len(annotations)} URL annotations")
 print(f"rendered {PREVIEW}.png")
