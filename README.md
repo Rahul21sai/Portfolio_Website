@@ -45,7 +45,7 @@ Two conventions worth keeping:
 
 ## Maintaining the résumé
 
-The active résumé is authored at `resume/resume.html`, generated to `public/resume.pdf` with `node scripts/build-resume.mjs`, and already exposed through the nav, mobile menu, contact section and footer. After an edit, run `python scripts/verify-resume.py public/resume.pdf` and inspect `.preview/resume-page.png` before committing the regenerated PDF.
+The active résumé uses the exact user-selected PDF at `resume/Naga_Sai_Rahul_Vudumula_Amazon_SDE_Resume.pdf`. `node scripts/build-resume.mjs` copies that canonical source byte-for-byte to `public/resume.pdf`, which is exposed through the nav, mobile menu, contact section and footer. Replace the canonical source intentionally, then rerun the sync command, `python scripts/verify-resume.py public/resume.pdf`, and inspect `.preview/resume-page.png` before committing both PDFs.
 
 ## Adding the share image
 

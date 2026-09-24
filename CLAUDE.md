@@ -80,6 +80,8 @@ Two rules that exist because breaking them shipped bugs:
 - **`null` means "do not render".** `demo`, `repo`, `url` and `resume` are all nullable, and their controls are omitted when null. The old build shipped a "Read Paper" button pointing at `#` (which opened a blank duplicate tab) and a live-demo link to a URL returning HTTP 500. Never substitute a placeholder.
 - **Derive counts from data.** The old Skills section hardcoded `[ 6+ ]` above a list of five.
 
+The résumé's canonical source is `resume/Naga_Sai_Rahul_Vudumula_Amazon_SDE_Resume.pdf`. `scripts/build-resume.mjs` copies that selected binary byte-for-byte to `public/resume.pdf`; `scripts/verify-resume.py` pins its hash, structure and public links. Replace the canonical PDF deliberately rather than regenerating from an HTML template.
+
 Facts trace to Rahul's canonical profile at `~/.claude/rahul-profile.md`. Check claims against it — the previous content had drifted badly (tenure overstated ~2×, ReviewMind described as a sentiment tool when it's a GitHub PR reviewer, a project titled with its repo name).
 
 ### Positioning

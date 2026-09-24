@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import re
 import shutil
 import subprocess
@@ -9,42 +10,21 @@ from pathlib import Path
 from pypdf import PdfReader
 
 ROOT = Path(__file__).resolve().parents[1]
+SOURCE = ROOT / "resume" / "Naga_Sai_Rahul_Vudumula_Amazon_SDE_Resume.pdf"
 PDF = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT / "public" / "resume.pdf"
 PREVIEW = ROOT / ".preview" / "resume-page"
+EXPECTED_SHA256 = "66d3e4578b8b4052880d07ab5e074c14f81b90fcffb8a1bf0330792da0fcf828"
+EXPECTED_MEDIA_BOX = (612.0, 792.0)  # US Letter, as authored in the selected PDF.
 
 EXPECTED_TEXT = (
     "Naga Sai Rahul Vudumula",
     "Bengaluru, India",
-    "#17 / 3,062",
-    "#62 / 1,983",
-    "250 expense scenarios",
-    "987 tests",
-    "ProofClock",
-    "110 Vitest tests",
-    "14 Playwright runs",
+    "Rank 17 of 3,062",
+    "Application Developer",
     "PulseBLR",
-    "800+ events",
-    "Claude Certified Architect - Professional",
-    "Claude Certified Architect - Foundations",
-    "Claude Certified Developer - Foundations",
-    "Claude Certified Associate - Foundations",
-    "Facial emotion recognition",
-    "90.2%",
-    "FER2013",
-)
-
-FORBIDDEN_TEXT = (
-    "15,000+",
     "Anime Character Generator",
-    "95% accuracy",
-    "75%",
-    "1000+ concurrent users",
-    "bookings by 30%",
-    "ARAMBH",
-    "MERN Full Stack Development Certification",
-    "production-ready",
-    "test-scope analysis",
-    "QA engineer",
+    "Rank 62 of 15,000+",
+    "Claude Certified",
 )
 
 EXPECTED_URLS = {
@@ -52,15 +32,15 @@ EXPECTED_URLS = {
     "https://www.linkedin.com/in/naga-sai-rahul-vudumula-93419524b/",
     "https://github.com/Rahul21sai",
     "https://portfolio-website-rosy-nu.vercel.app/",
-    "https://github.com/Rahul21sai/AI-Legal",
-    "https://proofclock-legal.vercel.app/",
-    "https://github.com/Rahul21sai/PULSEBLR",
-    "https://pulseblr-u9f1.vercel.app/",
 }
 
 
 def resolved(value):
     return value.get_object() if hasattr(value, "get_object") else value
+
+
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def contains_javascript_action(value, seen=None):
@@ -82,21 +62,19 @@ def contains_javascript_action(value, seen=None):
     return False
 
 
+assert SOURCE.exists(), f"canonical resume source missing: {SOURCE}"
 assert PDF.exists(), f"resume missing: {PDF}"
+assert sha256(SOURCE) == EXPECTED_SHA256, "canonical resume source differs from the selected PDF"
+assert sha256(PDF) == EXPECTED_SHA256, "public resume differs from the selected PDF"
 reader = PdfReader(str(PDF))
 assert len(reader.pages) == 1, f"expected one page, found {len(reader.pages)}"
 
 page = reader.pages[0]
 text = page.extract_text() or ""
 compact = re.sub(r"\s+", " ", text).strip()
-assert len(compact) > 2200, f"selectable text is unexpectedly short: {len(compact)} chars"
+assert len(compact) > 3500, f"selectable text is unexpectedly short: {len(compact)} chars"
 for expected in EXPECTED_TEXT:
     assert expected.casefold() in compact.casefold(), f"missing expected text: {expected}"
-for forbidden in FORBIDDEN_TEXT:
-    assert forbidden.casefold() not in compact.casefold(), f"stale claim present: {forbidden}"
-
-phone = re.compile(r"(?:\+?91[\s.-]*)?[6-9](?:[\s.-]*\d){9}\b")
-assert phone.search(compact) is None, "phone number must not appear in public resume"
 
 root = resolved(reader.trailer["/Root"])
 assert root.get("/AcroForm") is None, "PDF must not contain forms"
@@ -125,7 +103,8 @@ assert urls == EXPECTED_URLS, (
 media_box = page.mediabox
 width = float(media_box.width)
 height = float(media_box.height)
-assert abs(width - 595.28) < 1 and abs(height - 841.89) < 1, (width, height)
+expected_width, expected_height = EXPECTED_MEDIA_BOX
+assert abs(width - expected_width) < 1 and abs(height - expected_height) < 1, (width, height)
 
 renderer = shutil.which("pdftoppm")
 assert renderer, "pdftoppm is required to render the final PDF"
@@ -134,5 +113,8 @@ subprocess.run(
     [renderer, "-f", "1", "-singlefile", "-png", "-r", "160", str(PDF), str(PREVIEW)],
     check=True,
 )
-print(f"verified one-page resume; {len(compact)} selectable chars; {len(annotations)} URL annotations")
+print(
+    f"verified exact user-selected one-page resume; {len(compact)} selectable chars; "
+    f"{len(annotations)} URL annotations"
+)
 print(f"rendered {PREVIEW}.png")

@@ -3,3 +3,5 @@ LICENSE text eol=lf
 THIRD_PARTY_LICENSES.txt text eol=lf
 public/license.txt text eol=lf
 public/third-party-licenses.txt text eol=lf
+resume/*.pdf binary
+public/resume.pdf binary
