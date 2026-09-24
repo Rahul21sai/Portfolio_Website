@@ -68,8 +68,8 @@ export const projects: Project[] = [
     stack: ['Python', 'Flask', 'GPT-4o-mini', 'PyGithub', 'SQLite'],
     repo: 'https://github.com/Rahul21sai/reviewmind',
     demo: 'https://reviewmind-cul5.onrender.com/',
-    // Captured from the live deployment by scripts/capture.mjs.
-    image: '/work/reviewmind.png',
+    // External capture is review-only until a product-specific heading is confirmed.
+    image: null,
   },
   {
     slug: 'aem-orchestrator',

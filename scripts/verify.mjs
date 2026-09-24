@@ -246,6 +246,17 @@ record(
   JSON.stringify(manifest.icons)
 );
 
+const captureSource = readRepoText('scripts/capture.mjs') ?? '';
+record(
+  'ReviewMind capture requires product readiness and cannot auto-publish',
+  captureSource.includes("readyHeading: /ReviewMind/i") &&
+    captureSource.includes("output: '.preview/reviewmind-product.png'") &&
+    captureSource.includes('/SERVICE WAKING UP|APPLICATION LOADING/i') &&
+    !captureSource.includes('waitForTimeout(4000)') &&
+    !existsSync(repoFile('public/work/reviewmind.png')),
+  'heading gate, interstitial rejection, preview-only output, no public loading capture'
+);
+
 record(
   'root policy documents exist',
   Object.values(policyDocs).every((value) => typeof value === 'string' && value.length > 0),
@@ -1676,20 +1687,19 @@ for (const vp of [
     JSON.stringify(visuals)
   );
 
-  const reviewImage = page.locator('[data-project-visual="review-loop"] img');
-  if ((await reviewImage.count()) === 1) {
-    await reviewImage.evaluate((image) =>
-      image.dispatchEvent(new Event('error', { bubbles: true }))
-    );
-    await page.waitForTimeout(100);
-  }
-  const fallbackCount = await page.locator(
-    '[data-project-visual-fallback="review-loop"]'
-  ).count();
+  const reviewState = await page.evaluate(() => {
+    const visual = document.querySelector('[data-project-visual="review-loop"]');
+    return {
+      images: visual?.querySelectorAll('img').length ?? 0,
+      fallback: visual
+        ?.querySelector('.project-visual-diagram')
+        ?.getAttribute('data-project-visual-fallback'),
+    };
+  });
   record(
-    'failed project media switches to an authored fallback',
-    fallbackCount === 1,
-    `${fallbackCount} fallbacks`
+    'ReviewMind uses the authored loop when verified product media is unavailable',
+    reviewState.images === 0 && reviewState.fallback === 'review-loop',
+    JSON.stringify(reviewState)
   );
   await page.close();
 }

@@ -1,13 +1,13 @@
 /**
  * Asset capture. Produces:
  *   public/og.png            — the 1200x630 share card, screenshotted from og.html
- *   public/work/<slug>.png   — project covers from reachable live demos
+ *   .preview/reviewmind-product.png — optional heading-verified product review
  *   .preview/*.png           — review screenshots of the site itself (gitignored)
  *
  * Usage: node scripts/capture.mjs   (dev server must be running on :5173)
  */
 import { chromium } from 'playwright-core';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync } from 'node:fs';
 
 const BASE = 'http://localhost:5173';
 const CANDIDATES = [
@@ -48,21 +48,36 @@ for (const size of [192, 512]) await writeBrandIcon(size);
 
 // ------------------------------------------------- live demos for project art
 const DEMOS = [
-  { slug: 'reviewmind', url: 'https://reviewmind-cul5.onrender.com/', timeout: 90_000 },
+  {
+    slug: 'reviewmind',
+    url: 'https://reviewmind-cul5.onrender.com/',
+    readyHeading: /ReviewMind/i,
+    output: '.preview/reviewmind-product.png',
+    timeout: 120_000,
+  },
 ];
 
 if (!siteOnly) {
   for (const demo of DEMOS) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1080 } });
+    rmSync(demo.output, { force: true });
     try {
-      await page.goto(demo.url, { waitUntil: 'domcontentloaded', timeout: demo.timeout });
-      await page.waitForTimeout(4000);
+      await page.goto(demo.url, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+      await page
+        .getByRole('heading', { name: demo.readyHeading })
+        .first()
+        .waitFor({ state: 'visible', timeout: demo.timeout });
+      const visibleText = await page.locator('body').innerText();
+      if (/SERVICE WAKING UP|APPLICATION LOADING/i.test(visibleText)) {
+        throw new Error('Render interstitial still visible after product heading');
+      }
       await page.screenshot({
-        path: `public/work/${demo.slug}.png`,
+        path: demo.output,
         clip: { x: 0, y: 0, width: 1440, height: 1080 },
       });
-      console.log(`wrote public/work/${demo.slug}.png`);
+      console.log(`wrote review-only ${demo.output}`);
     } catch (error) {
+      rmSync(demo.output, { force: true });
       console.log(`skipped ${demo.slug}: ${String(error).split('\n')[0]}`);
     } finally {
       await page.close();

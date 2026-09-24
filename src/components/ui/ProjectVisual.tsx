@@ -107,6 +107,7 @@ export function ProjectVisual({
     mode === 'chapter' &&
     Boolean(study.project.image) &&
     !failed;
+  const showFallback = !useImage;
 
   return (
     <figure
@@ -122,7 +123,7 @@ export function ProjectVisual({
         />
       )}
       <div
-        data-project-visual-fallback={failed ? study.visual : undefined}
+        data-project-visual-fallback={showFallback ? study.visual : undefined}
         className={`project-visual-diagram ${useImage ? 'project-visual-diagram--overlay' : ''}`}
       >
         <ProjectDiagram visual={study.visual} />
