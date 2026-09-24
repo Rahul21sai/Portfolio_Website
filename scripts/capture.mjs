@@ -11,8 +11,8 @@ import { existsSync, mkdirSync } from 'node:fs';
 
 const BASE = 'http://localhost:5173';
 const CANDIDATES = [
-  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
 ];
 const executablePath = CANDIDATES.find((p) => existsSync(p));
 if (!executablePath) throw new Error('No supported Edge/Chrome executable found');
@@ -21,6 +21,19 @@ const siteOnly = process.argv.includes('--site-only');
 for (const dir of ['public/work', '.preview']) mkdirSync(dir, { recursive: true });
 
 const browser = await chromium.launch({ executablePath, args: ['--enable-unsafe-swiftshader'] });
+
+async function writeBrandIcon(size) {
+  const page = await browser.newPage({
+    viewport: { width: size, height: size },
+    deviceScaleFactor: 1,
+  });
+  await page.goto(`${BASE}/favicon.svg`, { waitUntil: 'load', timeout: 30_000 });
+  await page.screenshot({ path: `public/icon-${size}.png`, omitBackground: true });
+  console.log(`wrote public/icon-${size}.png (${size}x${size})`);
+  await page.close();
+}
+
+for (const size of [192, 512]) await writeBrandIcon(size);
 
 // ---------------------------------------------------------------- OG image
 {

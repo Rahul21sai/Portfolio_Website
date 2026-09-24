@@ -176,6 +176,17 @@ function readRepoText(path) {
     return null;
   }
 }
+function readRepoBytes(path) {
+  try {
+    return readFileSync(repoFile(path));
+  } catch {
+    return null;
+  }
+}
+function pngDimensions(bytes) {
+  if (!bytes || bytes.length < 24 || bytes.toString('ascii', 1, 4) !== 'PNG') return null;
+  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+}
 
 const MIT_BODY = `MIT License
 
@@ -204,6 +215,36 @@ const policyDocs = {
   standards: readRepoText('CODING_STANDARDS.md'),
   notices: readRepoText('THIRD_PARTY_NOTICES.md'),
 };
+
+const faviconSvg = readRepoText('public/favicon.svg');
+const icon192 = pngDimensions(readRepoBytes('public/icon-192.png'));
+const icon512 = pngDimensions(readRepoBytes('public/icon-512.png'));
+record(
+  'original RV assets replace inherited framework branding',
+  faviconSvg?.includes('<title id="title">RV monogram</title>') === true &&
+    ['#08080A', '#F4F1EA', '#E8A33D'].every((color) => faviconSvg.includes(color)) &&
+    JSON.stringify(icon192) === JSON.stringify({ width: 192, height: 192 }) &&
+    JSON.stringify(icon512) === JSON.stringify({ width: 512, height: 512 }) &&
+    !existsSync(repoFile('public/favicon.ico')) &&
+    !existsSync(repoFile('public/logo192.png')) &&
+    !existsSync(repoFile('public/logo512.png')),
+  JSON.stringify({ icon192, icon512 })
+);
+
+const manifest = JSON.parse(readRepoText('public/manifest.json') ?? '{}');
+const indexHtml = readRepoText('index.html') ?? '';
+record(
+  'document and manifest reference only RV application icons',
+  JSON.stringify(manifest.icons) === JSON.stringify([
+    { src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+    { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+    { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+  ]) &&
+    indexHtml.includes('<link rel="icon" type="image/svg+xml" href="/favicon.svg" />') &&
+    indexHtml.includes('<link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png" />') &&
+    !/(favicon\.ico|logo192\.png|logo512\.png)/.test(indexHtml),
+  JSON.stringify(manifest.icons)
+);
 
 record(
   'root policy documents exist',

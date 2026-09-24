@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">RV monogram</title>
+  <rect width="512" height="512" rx="96" fill="#08080A" />
+  <path fill="#F4F1EA" d="M72 96h142c73 0 116 38 116 101 0 43-22 76-62 91l72 128h-72l-62-116h-70v116H72V96Zm64 58v90h72c38 0 57-15 57-45 0-31-19-45-57-45h-72Z" />
+  <path fill="#E8A33D" d="M292 96h67l43 229 43-229h67l-72 320h-76L292 96Z" />
+</svg>
