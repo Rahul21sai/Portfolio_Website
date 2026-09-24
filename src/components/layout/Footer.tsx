@@ -1,4 +1,4 @@
-import { identity, contact } from '../../data/profile';
+import { identity, contact, policies } from '../../data/profile';
 import { scrollToTop } from './scroll';
 
 export function Footer() {
@@ -51,11 +51,28 @@ export function Footer() {
           </nav>
         </div>
 
-        <div className="readable mt-14 flex flex-col gap-2 border-t border-line pt-6 font-mono text-label uppercase text-ash sm:flex-row sm:justify-between">
+        <div className="readable mt-14 grid gap-5 border-t border-line pt-6 font-mono text-label uppercase text-ash sm:grid-cols-[1fr_auto] sm:items-end">
           <span>
             © {new Date().getFullYear()} {identity.name}
           </span>
-          <span>{identity.location}</span>
+          <nav
+            aria-label="Repository policies"
+            className="flex flex-wrap gap-x-6 gap-y-2 sm:justify-end"
+          >
+            <a
+              href={policies.standards}
+              className="link-underline py-2.5 transition-colors duration-micro hover:text-bone"
+            >
+              Engineering standards
+            </a>
+            <a
+              href={policies.license}
+              className="link-underline py-2.5 transition-colors duration-micro hover:text-bone"
+            >
+              Code: MIT
+            </a>
+          </nav>
+          <span className="sm:col-span-2 sm:text-right">{identity.location}</span>
         </div>
       </div>
     </footer>

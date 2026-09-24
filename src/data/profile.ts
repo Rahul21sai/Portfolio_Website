@@ -135,3 +135,7 @@ export const contact = {
   formspree: 'https://formspree.io/f/xzdyynza',
 } as const;
 
+export const policies = {
+  standards: '/coding-standards.html',
+  license: '/license.txt',
+} as const;

@@ -2,6 +2,9 @@
   "name": "portfolio-3d",
   "private": true,
   "version": "1.0.0",
+  "license": "MIT",
+  "repository": "https://github.com/Rahul21sai/Portfolio_Website",
+  "homepage": "https://portfolio-website-rosy-nu.vercel.app/",
   "type": "module",
   "scripts": {
     "dev": "vite",

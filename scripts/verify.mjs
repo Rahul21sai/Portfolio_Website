@@ -242,6 +242,24 @@ record(
   'required standards and third-party license families'
 );
 
+const packageJson = JSON.parse(readRepoText('package.json') ?? '{}');
+const packageLock = JSON.parse(readRepoText('package-lock.json') ?? '{}');
+record(
+  'private package publishes exact license repository and homepage metadata',
+  packageJson.private === true &&
+    packageJson.license === 'MIT' &&
+    packageJson.repository === 'https://github.com/Rahul21sai/Portfolio_Website' &&
+    packageJson.homepage === 'https://portfolio-website-rosy-nu.vercel.app/' &&
+    packageLock.packages?.['']?.license === 'MIT',
+  JSON.stringify({
+    private: packageJson.private,
+    license: packageJson.license,
+    repository: packageJson.repository,
+    homepage: packageJson.homepage,
+    lockLicense: packageLock.packages?.['']?.license,
+  })
+);
+
 const browser = await chromium.launch({ executablePath, args: ['--enable-unsafe-swiftshader'] });
 
 {
@@ -1089,6 +1107,27 @@ for (const theme of THEMES) {
       .filter((h) => h === '#' || h === '' || h === 'null' || h === 'undefined')
   );
   record('no placeholder href="#" links', bad.length === 0, bad.length ? bad.join(', ') : 'none');
+  await page.close();
+}
+
+{
+  const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
+  await page.goto(URL, { waitUntil: 'networkidle' });
+  const links = await page.evaluate(() =>
+    [...document.querySelectorAll('footer nav[aria-label="Repository policies"] a')].map((link) => ({
+      label: link.textContent?.trim(),
+      href: link.getAttribute('href'),
+      target: link.getAttribute('target'),
+    }))
+  );
+  record(
+    'footer exposes local engineering standards and code license',
+    JSON.stringify(links) === JSON.stringify([
+      { label: 'Engineering standards', href: '/coding-standards.html', target: null },
+      { label: 'Code: MIT', href: '/license.txt', target: null },
+    ]),
+    JSON.stringify(links)
+  );
   await page.close();
 }
 
