@@ -20,7 +20,7 @@ npm run dev       # dev server on http://localhost:5173
 npm run build     # tsc type-check, then vite build → dist/
 npm run preview   # serve the production build
 npm run lint      # eslint, --max-warnings 0
-npm run verify    # 78 real-browser behavior and accessibility checks
+npm run verify    # real-browser and repository-contract checks
 npm run measure   # pixel contrast measured over the live WebGL scene
 npm run capture -- --site-only # regenerate OG + review captures, no external demos
 ```
@@ -53,7 +53,7 @@ Drop a PDF at `public/resume.pdf`, then set `resume: '/resume.pdf'` in `src/data
 
 ## Project imagery
 
-`ProjectVisual` gives each flagship its own authored architecture: the AEM generation pipeline, ReviewMind's feedback loop, and WanderlustAI's grounded itinerary. ReviewMind layers the live-product capture beneath its system diagram and automatically falls back to the authored diagram when the image fails.
+`ProjectVisual` gives each flagship its own authored architecture: the AEM generation pipeline, ReviewMind's feedback loop, and WanderlustAI's grounded itinerary. ReviewMind intentionally uses the authored loop in production. The capture script writes only a review candidate after a visible ReviewMind heading replaces Render's cold-start interstitial; it never auto-publishes that external screenshot.
 
 ## Design system
 
@@ -83,9 +83,19 @@ Pointer parallax is lerped from a ref inside `useFrame`, never React state.
 
 Flagship buttons open a native modal dialog at `#case-study/<slug>`. Back/Forward, Escape, focus containment/restoration, exact scroll restoration, invalid slugs and Lenis locking are browser-tested. No router or Vercel catch-all rewrite is required.
 
+## License and engineering policy
+
+Original portfolio source code is MIT-licensed; biography and case-study copy, resumes, certificates, personal branding, achievement media, screenshots, fonts, third-party libraries/assets, and third-party trademarks are outside that grant. See [`LICENSE`](LICENSE) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+
+The repository's change contracts live in [`CODING_STANDARDS.md`](CODING_STANDARDS.md). The same scope is available locally at `/coding-standards.html` and `/license.txt`, linked from the footer before any GitHub deployment exists.
+
+Application branding is an original RV monogram. `public/favicon.svg` is the canonical artwork; `npm run capture -- --site-only` regenerates the committed 192px and 512px PNGs without adding a rasterizer dependency.
+
 ## Docs
 
 - `docs/superpowers/specs/2026-09-21-build-engine-portfolio-design.md` — approved Build Engine design
 - `docs/superpowers/plans/2026-09-21-build-engine-portfolio.md` — implementation and verification plan
 - `docs/superpowers/specs/2026-08-29-portfolio-redesign-design.md` — verified editorial baseline this build evolved
+- `docs/superpowers/specs/2026-09-22-portfolio-theme-credentials-standards-design.md` — approved theme, credentials, resume, and standards design
+- `docs/superpowers/plans/2026-09-22-standards-license-branding.md` — code-license, policy, branding, and capture-provenance implementation
 - `docs/archive/` — superseded design-time documents, kept for history. They describe a stack that no longer matches the code.

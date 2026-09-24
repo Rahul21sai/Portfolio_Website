@@ -14,7 +14,7 @@ The design language is **Build Engine editorial**: typography-led, near-monochro
 npm run dev       # Vite dev server → http://localhost:5173
 npm run build     # tsc type-check THEN vite build → dist/
 npm run lint      # eslint on ts/tsx, --max-warnings 0 (zero tolerance)
-npm run verify    # 78 end-to-end browser checks (dev server must be running)
+npm run verify    # real-browser and repository-contract checks (dev server must be running)
 npm run capture -- --site-only # regenerate OG + review captures without external demos
 npm run measure   # measured contrast of every text run over the WebGL scene
 npm run preview   # serve the production build
@@ -22,11 +22,11 @@ npm run preview   # serve the production build
 
 **There is no unit-test runner** — no Jest, no Vitest, no test files. Don't claim tests pass. The gate is `npm run build` + `npm run lint` + `npm run verify`.
 
-`npm run verify` (`scripts/verify.mjs`) drives a real Chrome/Edge via `playwright-core` — **78 checks** covering horizontal overflow, hero bounds, phase mapping, draw-call gating, mobile/reduced-motion non-fetch, WebGL fallback, case-study history/focus/scroll behavior, project-media fallback, intercepted contact states, metadata, contrast and navigation.
+`npm run verify` (`scripts/verify.mjs`) drives a real Chrome/Edge via `playwright-core`, covering horizontal overflow, hero bounds, phase mapping, draw-call gating, mobile/reduced-motion non-fetch, WebGL fallback, case-study history/focus/scroll behavior, project-media fallback, intercepted contact states, metadata, contrast and navigation.
 
 Two lessons baked into that file, both learned the hard way:
 
-- **Structural checks are not behavioural checks.** The suite passed 34/34 while every mobile nav link did nothing at all, because it never opened the menu or clicked a link. When you add a feature, add a check that *exercises* it.
+- **Structural checks are not behavioural checks.** The suite once passed while every mobile nav link did nothing at all, because it never opened the menu or clicked a link. When you add a feature, add a check that *exercises* it.
 - **Count WebGL draw calls, don't diff screenshots.** Two captures of a provably static canvas still differ byte-wise, and two captures of a healthy animating one can match. `instrumentDrawCalls`/`drawRate` in `verify.mjs` are exact; pixel comparison was flaky in both directions.
 
 The suite computes real contrast ratios for every text node, so a colour regression fails the build. It exempts decorative text — anything inside `[aria-hidden="true"]` or with a transparent fill, such as the outlined numerals on the generated project covers.
@@ -153,11 +153,19 @@ There is exactly **one** `Canvas` in the app, and it is desktop-only.
 
 ## Project imagery
 
-`ProjectVisual` gives each flagship a different architecture grammar: generation pipeline, review-learning loop, and grounded itinerary. ReviewMind layers its real capture beneath the diagram and falls back to the authored loop on image error. `ProjectFigure` is retained only as a compact generic utility.
+`ProjectVisual` gives each flagship a different architecture grammar: generation pipeline, review-learning loop, and grounded itinerary. `ProjectFigure` is retained only as a compact generic utility.
 
 ## Contact form
 
 `Contact.tsx` POSTs JSON to a public Formspree endpoint (`contact.formspree`). It has inline deterministic validation, a `_gotcha` honeypot, one submit button and a synchronous ref guard against duplicate events. Verification intercepts every Formspree request; automated checks must never transmit a real message.
+
+## License, standards and original branding
+
+`LICENSE` applies MIT only to original portfolio source code. Personal copy/media, resumes, certificates, screenshots, fonts, third-party libraries/assets, and trademarks remain outside that grant; `public/license.txt` must stay byte-equivalent. `CODING_STANDARDS.md` is canonical, while `public/coding-standards.html` is the standalone system-light/dark local page. Footer URLs come from `policies` in `src/data/profile.ts`.
+
+`public/favicon.svg` is the canonical original RV mark. `scripts/capture.mjs` renders `icon-192.png` and `icon-512.png`; do not restore `favicon.ico`, `logo192.png`, `logo512.png`, or framework branding.
+
+ReviewMind production media remains `null` until a separately reviewed product capture is deliberately promoted. Capture must wait for a visible heading matching `/ReviewMind/i`, reject Render interstitial text, and write only `.preview/reviewmind-product.png`; the authored review-loop diagram is the shipping fallback.
 
 ## Deploy
 
@@ -170,6 +178,6 @@ Keep `vercel.json` to schema-valid keys only — no `_comment` or other unknown 
 ## Known gaps
 
 - **`public/resume.pdf` does not exist.** Add it and set `contact.resume = '/resume.pdf'` to light up the download in the nav, mobile menu and contact section.
-- **The WanderlustAI demo returns HTTP 500.** `demo` is `null` for it until redeployed. ReviewMind works but cold-starts at ~30s on Render free tier.
+- **The WanderlustAI demo returns HTTP 500.** `demo` is `null` for it until redeployed. ReviewMind cold-starts behind Render, so production uses the authored diagram and capture writes only a heading-verified review candidate.
 - Publication `url`s are `null` — no DOI or Scholar link has been supplied.
 - `public/og.png` is a generated artifact committed to the repo. Re-run `npm run capture -- --site-only` after changing the hero statement or `public/og.html`, or the share card will disagree with the site.

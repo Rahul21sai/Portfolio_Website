@@ -164,4 +164,26 @@ for (const theme of THEMES) {
   await mobile.close();
 }
 
+async function capturePolicyPage(path, output, colorScheme) {
+  const page = await browser.newPage({
+    viewport: { width: 1200, height: 900 },
+    colorScheme,
+  });
+  await page.goto(`${BASE}${path}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+  await page.screenshot({ path: output, fullPage: true });
+  await page.close();
+}
+
+await capturePolicyPage(
+  '/coding-standards.html',
+  '.preview/coding-standards-light.png',
+  'light'
+);
+await capturePolicyPage(
+  '/coding-standards.html',
+  '.preview/coding-standards-dark.png',
+  'dark'
+);
+await capturePolicyPage('/license.txt', '.preview/license.png', 'light');
+
 await browser.close();
