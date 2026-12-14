@@ -21,8 +21,15 @@ async function check(width,height){
   await page.route(endpoint,r=>r.abort())
   await page.addInitScript(()=>{
     const samples=window.swarmSamples=[]
+    const hidden=['.mast','.mast .rv','.controls','.film','.hero .strap','.hero .clasp','.badgeframe','.photo','.hero .cue','.hero h1>span:first-child','.hero h1>span:last-child','.job','.pitch','.actions .solid','.swarm','.footline']
     const sample=()=>{
       const pointer=document.querySelector('[data-swarm-layer=full] .rv-pointer')
+      if(document.querySelector('.hero') && window.opening===undefined){
+        window.opening={
+          visible:hidden.filter(s=>getComputedStyle(document.querySelector(s)).clipPath==='none'),
+          arrows:document.querySelectorAll('[data-swarm-layer=full] .rv-pointer').length
+        }
+      }
       if(pointer&&Number(pointer.style.opacity)>.45){
         const rect=pointer.getBoundingClientRect()
         samples.push([rect.x,rect.y])
@@ -35,6 +42,9 @@ async function check(width,height){
   const layer=page.locator('[data-swarm-layer=full]')
   await layer.waitFor({state:'attached'})
   await layer.waitFor({state:'detached'})
+  const opening=await page.evaluate(()=>window.opening)
+  assert.deepEqual(opening,{visible:[],arrows:8},'Finished content flashed before the swarm')
+  assert.equal(await page.locator('.mast [style*="clip-path"],.hero [style*="clip-path"]').count(),0)
   const samples=await page.evaluate(()=>window.swarmSamples)
   console.log('Visible swarm frames',width,samples.length)
   assert(samples.some(([x,y])=>Math.hypot(x-samples[0][0],y-samples[0][1])>12),'Cursor did not move')

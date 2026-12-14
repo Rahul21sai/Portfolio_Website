@@ -120,6 +120,7 @@ function geometry(run,star){
     run.grid=add(run.root,'rv-grid')
     run.root.prepend(run.grid)
     const title=document.querySelector('.hero h1').getBoundingClientRect()
+    run.anchor=title
     run.left=add(run.root,'rv-ruler')
     run.left.style.left=title.left+'px'
     run.top=add(run.root,'rv-ruler across')
@@ -377,7 +378,11 @@ export default function startSwarm(){
   })
   on(button,'click',()=>{
     if(show&&!show.mini){quiet=true;stop()}
-    else{quiet=false;play()}
+    else{
+      quiet=false
+      if(!atTop())window.scrollTo({top:0,behavior:'instant'})
+      play()
+    }
   })
   if(reduced.addEventListener)on(reduced,'change',()=>{
     stop();revealAll();state(false)

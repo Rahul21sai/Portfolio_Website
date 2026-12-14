@@ -79,7 +79,8 @@ function characters(el,rect){
 function measure(el,kind,begin,end){
   const rect=el.getBoundingClientRect()
   if(!rect.width||!rect.height)return null
-  const angle=el.closest('.hang')?new DOMMatrix(getComputedStyle(el.closest('.hang')).transform):null
+  // SVG decals use their screen-space center and have no offsetWidth.
+  const angle=kind!=='stamp'&&el.closest('.hang')?new DOMMatrix(getComputedStyle(el.closest('.hang')).transform):null
   const rotation=angle?Math.atan2(angle.b,angle.a):0
   const c=Math.cos(rotation), s=Math.sin(rotation)
   const w=rotation?el.offsetWidth:rect.width,h=rotation?el.offsetHeight:rect.height
@@ -210,6 +211,11 @@ function finish(t,ms){
   if(!t.done){
     clip(t,t.old)
     if(t.caret)t.caret.style.opacity='0'
+    if(t.box){
+      t.box.style.width=t.w+'px'
+      t.box.style.height=t.h+'px'
+      if(t.label)t.label.textContent=Math.round(t.w)+' × '+Math.round(t.h)
+    }
     t.done=true
   }
   if(t.box&&!t.faded){
@@ -224,6 +230,21 @@ export function position(run,actor,ms){
   const radius=(run.small?36:62)*(.45+.55*ease(start,0,285))
   let from=[run.x+Math.cos(spin)*radius,run.y+Math.sin(spin)*radius]
   let freeAt=125+index*18
+  // Two pointers pull registration guides into place before taking on
+  // the portrait and barcode. The guides follow their tips.
+  if(index>=6){
+    const vertical=index===6
+    const progress=ease(ms,260,vertical?840:1010)
+    const endX=vertical?run.anchor.left:run.anchor.right
+    const endY=vertical?run.anchor.bottom:run.anchor.top
+    const x=mix(from[0],endX,progress)
+    const y=mix(from[1],endY,progress)
+    if(vertical)run.left.style.left=x+'px'
+    else run.top.style.top=y+'px'
+    if(progress<1)return [x,y]
+    from=[x,y]
+    freeAt=1020
+  }
   for(const job of jobs){
     if(ms>=job.end){
       finish(job,ms)
