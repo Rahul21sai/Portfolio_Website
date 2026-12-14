@@ -1,4 +1,4 @@
-import React, {useState, useRef, useEffect} from 'react'
+import React, {useState, useRef, useEffect, useLayoutEffect} from 'react'
 import {useTheme} from '../theme/themeContext'
 import {contact, policies} from '../data/profile'
 import './Cinema.css'
@@ -159,7 +159,7 @@ function Contact(){
 }
 
 export default function Cinema(){
-  useEffect(startSwarm,[])
+  useLayoutEffect(startSwarm,[])
   useEffect(()=>{
     const anchors={story:'about',capabilities:'skills',lab:'work',projects:'work',credentials:'recognition',top:'hero'}
     const jump=()=>{
