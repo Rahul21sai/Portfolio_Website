@@ -19,15 +19,25 @@ async function check(width,height){
   page.on('pageerror',e=>{console.log('Page error',e.message);errors.push(e.message)})
   page.setDefaultTimeout(11000)
   await page.route(endpoint,r=>r.abort())
+  await page.addInitScript(()=>{
+    const samples=window.swarmSamples=[]
+    const sample=()=>{
+      const pointer=document.querySelector('[data-swarm-layer=full] .rv-pointer')
+      if(pointer&&Number(pointer.style.opacity)>.45){
+        const rect=pointer.getBoundingClientRect()
+        samples.push([rect.x,rect.y])
+      }
+      if(performance.now()<10000)requestAnimationFrame(sample)
+    }
+    requestAnimationFrame(sample)
+  })
   await page.goto(base,{waitUntil:'domcontentloaded'})
   const layer=page.locator('[data-swarm-layer=full]')
   await layer.waitFor({state:'attached'})
-  const pointer=layer.locator('svg').first()
-  const first=await pointer.boundingBox()
-  await page.waitForTimeout(510)
-  const second=await pointer.boundingBox()
-  assert(first&&second&&Math.hypot(first.x-second.x,first.y-second.y)>3,'Cursor did not move')
   await layer.waitFor({state:'detached'})
+  const samples=await page.evaluate(()=>window.swarmSamples)
+  console.log('Visible swarm frames',width,samples.length)
+  assert(samples.some(([x,y])=>Math.hypot(x-samples[0][0],y-samples[0][1])>12),'Cursor did not move')
   const pass=page.locator('.pass')
   for(const theme of ['dark','light']){
     if(await page.locator('html').getAttribute('data-theme')!==theme) await page.locator('#theme').click()
@@ -131,10 +141,7 @@ async function check(width,height){
 }
 try{
   browser=await chromium.launch({executablePath})
-  for(const group of [[[1440,900],[390,844]],[[320,667],[768,1024]]]){
-    const outcomes=await Promise.allSettled(group.map(pair=>check(...pair)))
-    for(const result of outcomes)if(result.status==='rejected')throw result.reason
-  }
+  for(const pair of [[390,844],[320,667],[768,1024],[1440,900]])await check(...pair)
   assert.deepEqual(errors,[])
   const pdf=readFileSync('dist/resume.pdf','latin1')
   assert(pdf.startsWith('%PDF-')&&pdf.includes('Vudumula'))
