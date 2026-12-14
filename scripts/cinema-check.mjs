@@ -74,6 +74,7 @@ async function check(width,height){
     await page.waitForTimeout(820)
   }
   await page.locator('.actions .solid').click()
+  await page.locator('[data-swarm-layer=build]').waitFor({state:'attached'})
   await page.waitForTimeout(970)
   assert.equal(await page.locator('#work .project').count(),6)
   await page.locator('[data-filter=All]').click()
@@ -94,8 +95,10 @@ async function check(width,height){
   assert.equal(await page.locator('html').getAttribute('data-theme'),'light')
   if(touch){
     await page.locator('#menu').tap()
-    await page.locator('#nav.open a[href="#contact"]').tap()
+    await page.locator('#nav.open a[href="#skills"]').tap()
     await page.locator('#nav.open').waitFor({state:'detached'})
+    await page.locator('.controls a[href="#contact"]').tap()
+    await page.waitForURL('**/#contact')
   }
   const form=page.locator('#contact-form')
   assert.equal(await form.getAttribute('action'),endpoint)
@@ -128,7 +131,10 @@ async function check(width,height){
 }
 try{
   browser=await chromium.launch({executablePath})
-  for(const pair of [[1440,900],[390,844],[320,667],[768,1024]])await check(...pair)
+  for(const group of [[[1440,900],[390,844]],[[320,667],[768,1024]]]){
+    const outcomes=await Promise.allSettled(group.map(pair=>check(...pair)))
+    for(const result of outcomes)if(result.status==='rejected')throw result.reason
+  }
   assert.deepEqual(errors,[])
   const pdf=readFileSync('dist/resume.pdf','latin1')
   assert(pdf.startsWith('%PDF-')&&pdf.includes('Vudumula'))
