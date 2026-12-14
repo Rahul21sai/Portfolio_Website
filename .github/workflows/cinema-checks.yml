@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
@@ -18,4 +18,11 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build
       - run: google-chrome --version
-      - run: npm run verify
+      - name: Verify the public résumé is readable
+        run: |
+          if ! command -v pdfinfo >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils; fi
+          pdfinfo dist/resume.pdf | grep -E '^Pages: +1$'
+          pdftotext dist/resume.pdf - | grep -qi Vudumula
+      - name: Send one requested portfolio delivery test
+        if: github.run_attempt == 1 && github.event.head_commit.message == 'Verify a single Formspree receipt before promoting Cinema'
+        run: node scripts/contact-once.mjs
