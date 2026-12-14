@@ -7,11 +7,24 @@ try{
   await page.route('https://formspree.io/**',route=>route.abort())
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
+  await page.addInitScript(()=>{
+    const inspect=()=>{
+      if(!document.querySelector('.hero'))return requestAnimationFrame(inspect)
+      window.firstPaint={
+        cursors:document.querySelectorAll('[data-swarm-layer=full] .rv-pointer').length,
+        visible:['.film','.mast','.hero .strap','.badgeframe','.hero .photo','.hero h1>span','.pitch','.hero .actions .solid','.footline'].filter(selector=>getComputedStyle(document.querySelector(selector)).clipPath==='none')
+      }
+    }
+    requestAnimationFrame(inspect)
+  })
   const response=await page.goto(url,{waitUntil:'domcontentloaded'})
   assert.equal(response.status(),200)
   const layer=page.locator('[data-swarm-layer=full]')
   await layer.waitFor({state:'attached'})
   await layer.waitFor({state:'detached'})
+  const first=await page.evaluate(()=>window.firstPaint)
+  console.log('Public site on first frame', first)
+  assert.deepEqual(first,{cursors:8,visible:[]})
   assert.equal(await page.locator('#contact-form').getAttribute('action'),'https://formspree.io/f/xzdyynza')
   await page.locator('.photo img').evaluate(el=>el.decode())
   await page.locator('.pass').tap()
@@ -34,6 +47,17 @@ try{
     const file=await page.request.get(url+path)
     assert.equal(file.status(),200,path)
   }
+  const desktop=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'no-preference'})
+  await desktop.goto(url,{waitUntil:'domcontentloaded'})
+  await desktop.locator('.swarm-skip').waitFor()
+  assert.equal(await desktop.locator('[data-swarm-layer=full] .rv-pointer').count(),8)
+  await desktop.locator('.swarm-skip').click()
+  await desktop.locator('[data-swarm-layer=full]').waitFor({state:'detached'})
+  await desktop.locator('[data-play-swarm]').click()
+  await desktop.locator('[data-swarm-layer=full]').waitFor({state:'attached'})
+  await desktop.locator('[data-swarm-layer=full]').waitFor({state:'detached'})
+  assert.equal(await desktop.locator('.hero [style*="clip-path"]').count(),0)
+  console.log('Public desktop skip and replay passed')
   assert.deepEqual(errors,[])
   console.log('PASS public domain, hero, portrait, animation, 24 projects, skills, contact URL, public PDF and footer links')
 }finally{await browser.close()}
