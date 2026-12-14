@@ -18,3 +18,5 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: google-chrome --version
+      - run: node scripts/review-layout.mjs
+      - run: npm run verify
