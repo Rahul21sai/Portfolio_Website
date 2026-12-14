@@ -24,7 +24,7 @@
           stored = null;
         }
         const theme =
-          stored ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          stored ??  'dark';
         const root = document.documentElement;
         root.dataset.theme = theme;
         root.style.colorScheme = theme;
@@ -34,8 +34,8 @@
       })();
     </script>
 
-    <!-- Original RV monogram; PNG sizes are generated from this SVG by `npm run capture`. -->
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://avatars.githubusercontent.com" />
+    <link rel="icon" type="image/svg+xml" href="/rv.svg" />
     <link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png" />
     <link rel="manifest" href="/manifest.json" />
 
