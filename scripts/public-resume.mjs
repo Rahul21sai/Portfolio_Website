@@ -149,6 +149,7 @@ paragraph('Placed 6th at Google PromptWars for WanderlustAI.', true)
 paragraph('Best Paper Award, International Conference on Expert Clouds and Applications (ICOECA 2024).', true)
 
 section('Certifications and training')
+paragraph('Anthropic - Claude certification')
 paragraph('Adobe Certified Professional - AEM Sites Developer (90%)    /    AWS Certified Cloud Practitioner')
 paragraph('IBM Generative & Agentic AI Foundation    /    IBM Enterprise Design Thinking Practitioner')
 

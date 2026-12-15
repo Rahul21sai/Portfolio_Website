@@ -21,6 +21,7 @@ async function check(width,height){
   await page.route(endpoint,r=>r.abort())
   await page.addInitScript(()=>{
     const samples=window.swarmSamples=[]
+    const strokes=window.headingStrokes=new Set()
     const hidden=['.mast','.mast .rv','.controls','.film','.hero .strap','.hero .clasp','.badgeframe','.photo','.hero .cue','.hero h1>span:first-child','.hero h1>span:last-child','.job','.pitch','.actions .solid','.swarm','.footline']
     const sample=()=>{
       const pointer=document.querySelector('[data-swarm-layer=full] .rv-pointer')
@@ -31,6 +32,7 @@ async function check(width,height){
         }
       }
       if(pointer&&Number(pointer.style.opacity)>.45){
+        strokes.add(document.querySelector('h1>span').style.clipPath)
         const rect=pointer.getBoundingClientRect()
         samples.push([rect.x,rect.y])
       }
@@ -48,6 +50,15 @@ async function check(width,height){
   const samples=await page.evaluate(()=>window.swarmSamples)
   console.log('Visible swarm frames',width,samples.length)
   assert(samples.some(([x,y])=>Math.hypot(x-samples[0][0],y-samples[0][1])>12),'Cursor did not move')
+  // Motion should advance between letters, even with slow paints in CI.
+  const steps=await page.evaluate(()=>window.headingStrokes.size)
+  assert(steps>16,'The first name reveal moved in discrete steps')
+  console.log('Distinct first name reveal frames',width,steps)
+  assert.deepEqual(await page.locator('h1 > span').allTextContents(),['Naga Sai Rahul','Vudumula'])
+  assert.equal(await page.locator('.badge-name').textContent(),'Naga Sai Rahul Vudumula')
+  assert.match(await page.locator('.pitch').textContent(),/building AI solutions/)
+  assert.match(await page.locator('.certs').textContent(),/Claude/i)
+  await page.locator('.profile-qr').evaluate(img=>img.decode())
   const pass=page.locator('.pass')
   for(const theme of ['dark','light']){
     if(await page.locator('html').getAttribute('data-theme')!==theme) await page.locator('#theme').click()

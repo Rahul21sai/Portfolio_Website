@@ -15,11 +15,11 @@ const css = `
 }
 [data-swarm-layer] svg {
   display:block;overflow:visible;width:100%;height:100%;margin:-3px;
-  filter:drop-shadow(0 2px 3px #100b0970);
+  filter:drop-shadow(0 1px 1px #100b0950);
 }
 [data-swarm-layer] .rv-selection {
-  opacity:0;border:1.5px solid currentColor;
-  background:color-mix(in srgb,currentColor 6%,transparent);
+  opacity:0;border:1.5px solid currentColor;will-change:transform,opacity;
+  background:color-mix(in srgb,currentColor 4%,transparent);
 }
 [data-swarm-layer] .rv-knob {
   width:6px;height:6px;background:#fff;transform:translate(-50%,-50%);
@@ -43,7 +43,7 @@ const css = `
 }
 [data-swarm-layer] .rv-caret {width:2px; opacity:0; border-radius:1px}
 [data-swarm-layer] .rv-grid {
-  inset:0;
+  inset:0;will-change:opacity;
   background-image:radial-gradient(circle, color-mix(in srgb,var(--ink) 23%,transparent) .85px,transparent 1px);
   background-size:24px 24px;
   mask-image:radial-gradient(ellipse,#000 33%,transparent 90%);
@@ -57,7 +57,12 @@ const css = `
   background:repeating-linear-gradient(to right,#a589ffad 0 4px,transparent 4px 9px)
 }
 [data-swarm-layer] .rv-pointer {z-index:3}
-[data-swarm-layer] .rv-selection {background:color-mix(in srgb,currentColor 4%,transparent)}
+html[data-assembling] .mast {
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  background:color-mix(in srgb,var(--bg) 88%,transparent);
+}
+html[data-assembling] :is(.film,.badgeframe,.hero h1>span,.photo){will-change:clip-path}
+
 [data-swarm-pending] {opacity:0!important}
 [data-swarm-pending]:focus-within {opacity:1!important}
 html[data-assembling] :is(#proof,#skills,.story ol,#contact,footer) {border-color:transparent}
@@ -108,6 +113,8 @@ const deepLink=()=>location.hash&&!['#top','#hero'].includes(location.hash)
 const blocked=()=>document.querySelector('dialog[open],[aria-modal=true],.modal-open,nav.open,[data-dragging]:not([data-dragging=false])')
 
 function geometry(run,star){
+  run.width=innerWidth
+  run.height=innerHeight
   if(run.mini){
     const rect=star.getBoundingClientRect()
     run.x=rect.left+rect.width/2
@@ -122,15 +129,14 @@ function geometry(run,star){
     const title=document.querySelector('.hero h1').getBoundingClientRect()
     run.anchor=title
     run.left=add(run.root,'rv-ruler')
-    run.left.style.left=title.left+'px'
     run.top=add(run.root,'rv-ruler across')
-    run.top.style.top=title.top+'px'
   }
   for(const actor of run.tracks)actor.pointer=pointer(run.root,actor.color)
   run.dirty=false
 }
 function render(run,now,mouse){
-  const dt=run.last===undefined?0:Math.min(80,Math.max(0,now-run.last))
+  // Keep a delayed paint from skipping a large part of a stroke.
+  const dt=run.last===undefined?0:Math.min(34,Math.max(0,now-run.last))
   run.last=now
   run.elapsed+=dt
   const ms=run.elapsed
@@ -140,7 +146,7 @@ function render(run,now,mouse){
     run.my=mix(run.my,mouse?.y??run.y,f)
     run.grid.style.opacity=.72*(1-ease(ms,370,1800))
     run.left.style.opacity=run.top.style.opacity=ease(ms,300,730)*(1-ease(ms,1740,2360))
-    if(ms>3570&&!run.skip.matches(':focus'))run.skip.hidden=true
+    if(ms>4180&&!run.skip.matches(':focus'))run.skip.hidden=true
   }
   for(const actor of run.tracks){
     const {angle,index,pointer:node}=actor
@@ -152,13 +158,15 @@ function render(run,now,mouse){
     }else{
       const [x,y]=position(run,actor,ms)
       const active=actor.jobs.some(job=>ms>=job.begin&&ms<=job.end)
+      const target=active?-.07:Math.sin(angle+ms/360)*.26
+      actor.tilt=mix(actor.tilt??target,target,1-Math.exp(-dt/82))
       const enter=ease(ms+65,index*16,index*16+175)
-      const exit=ease(ms,4470+index*14,4710+index*8)
+      const exit=ease(ms,4780+index*16,5140+index*10)
       const scale=(run.small ? .76 : 1.02)*(.73+.27*enter)*(1-exit*.45)
-      place(node,x,y,active?-.07:Math.sin(angle+ms/360)*.31,scale,enter*(1-exit))
+      place(node,x,y,actor.tilt,scale,enter*(1-exit))
     }
   }
-  return ms>=(run.mini?1640:4800)
+  return ms>=(run.mini?1640:5230)
 }
 
 export default function startSwarm(){
@@ -271,6 +279,7 @@ export default function startSwarm(){
     const color=colors[(jobs.size+2*Number(el.matches('.project')))%colors.length]
     const line=add(sectionLayer,'rv-line')
     line.style.color=color
+    line.style.width='1px'
     jobs.set(el,{el,original:el.style.clipPath,pointer:pointer(sectionLayer,color),line,
       delay:Math.min(240,jobs.size*68),start:null})
     io.unobserve(el)
@@ -280,7 +289,7 @@ export default function startSwarm(){
     if(!rect.height||rect.bottom<1||rect.top>innerHeight||!t.el.isConnected){
       finish(t.el);return
     }
-    if(show&&!show.mini&&show.elapsed<3020)return
+    if(show&&!show.mini&&show.elapsed<3420)return
     if(t.start===null)t.start=now+t.delay
     const elapsed=now-t.start
     if(elapsed<0)return
@@ -292,7 +301,6 @@ export default function startSwarm(){
     const y=rect.top+Math.min(h,rect.height*.78,145)
     const tail=Math.min(85,w)
     t.line.style.transform=move(x-tail,y)+' scaleX('+tail+')'
-    t.line.style.width='1px'
     t.line.style.opacity=alpha
     place(t.pointer,x,y,-.14+.24*p,innerWidth<710 ? .63 : .82,alpha)
     t.el.style.clipPath='inset(-8px '+(100-p*102)+'% -8px -8px)'
@@ -348,7 +356,7 @@ export default function startSwarm(){
     stop()
   }
   function resize(){
-    if(show)show.dirty=true
+    if(show&&(show.width!==innerWidth||show.height!==innerHeight))show.dirty=true
     else scheduleIdle()
   }
   function visibility(){
@@ -361,7 +369,7 @@ export default function startSwarm(){
     resize();queue()
   }
   on(document,'visibilitychange',visibility)
-  on(window,'pageshow',visibility)
+  on(window,'pageshow',event=>{if(event.persisted)visibility()})
   on(window,'resize',resize)
   on(window,'pointermove',event=>{
     if(event.pointerType!=='touch')mouse={x:event.clientX,y:event.clientY}
@@ -395,8 +403,14 @@ export default function startSwarm(){
   if(!reduced.matches){
     observe(document.body)
     if(atTop()&&!deepLink())play()
+    // Only remeasure when a web font changes the layout. Never rebuild
+    // a visible swarm just because an unrelated image finished loading.
     Promise.resolve(document.fonts?.ready).then(()=>{
-      if(!disposed&&show)show.dirty=true
+      if(disposed||!show||show.mini)return
+      const changed=show.tasks.some(t=>
+        t.rows && Math.abs(t.el.getBoundingClientRect().width-t.w)>1
+      )
+      if(changed)show.dirty=true
     })
   }
 

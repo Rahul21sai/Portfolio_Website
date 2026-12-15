@@ -61,14 +61,15 @@ a,button{transition:color .2s,background-color .2s,border-color .2s,transform .2
 .greeting i{position:relative;background:#ff742f;width:.76em;height:.76em;border-radius:50%;box-shadow:0 0 0 .34em #ff742f28;margin-left:.3em}
 .greeting i:after{content:'';position:absolute;inset:-4px;border:1px solid var(--accent);border-radius:50%;animation:pulse 2.8s infinite}
 @keyframes pulse{0%{opacity:.9;transform:scale(.5)}80%,100%{opacity:0;transform:scale(1.55)}}
-h1{font-size:min(9.68vw,16svh,169px);line-height:.876;letter-spacing:-.047em;font-weight:665;text-transform:uppercase;margin:.22em 0 .255em -.044em}
-h1>span{display:block;width:fit-content;padding:0 .06em .055em .04em;margin:0 -.06em -.055em -.04em}
-.aster{width:.4em;height:.4em;vertical-align:top;color:var(--accent);margin:.031em 0 0 .155em;animation:turn 25s linear infinite}
+h1{font-size:min(9.44vw,15.7svh,165px);line-height:.91;letter-spacing:-.032em;font-weight:665;text-transform:uppercase;margin:.22em 0 .255em -.044em}
+h1>span:first-child{font-size:.653em;letter-spacing:-.033em;margin-bottom:.026em}
+h1>span{display:block;white-space:nowrap;width:fit-content;padding:0 .06em .055em .04em;margin:0 -.06em -.055em -.04em}
+.aster{width:.52em;height:.52em;vertical-align:top;color:var(--accent);margin:.04em 0 0 .19em;animation:turn 25s linear infinite}
 @keyframes turn{to{transform:rotate(360deg)}}
 .job,.pitch{width:fit-content}
 .job{font-weight:520;font-size:clamp(21px,1.9vw,33px);letter-spacing:-.041em}
 .job strong{font-weight:730}
-.pitch{font-size:clamp(16px,1.33vw,22px);margin-top:.38em;color:var(--sub);letter-spacing:-.023em;max-width:24.5em;line-height:1.47;text-wrap:pretty}
+.pitch{text-wrap:balance;font-size:clamp(16px,1.33vw,22px);margin-top:.38em;color:var(--sub);letter-spacing:-.023em;max-width:24em;line-height:1.47}
 .actions{gap:13px;margin-top:clamp(24px,3.6svh,42px)}
 .actions .swarm{gap:6px;padding-inline:20px 24px;background-color:color-mix(in srgb,var(--bg) 50%,transparent)}
 .actions .swarm:hover{background-color:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -98,7 +99,7 @@ h1>span{display:block;width:fit-content;padding:0 .06em .055em .04em;margin:0 -.
 .clasp i{left:35%;width:30%;height:36%;top:26%;border-radius:1.1em}
 .clasp b{width:57%;left:21%;top:48%;bottom:0;border-radius:2em}
 .clasp:after{content:'';width:39%;aspect-ratio:1;left:30%;top:55%;border-radius:50%;background:radial-gradient(circle at 36% 20%,white,#bbb 26%,#484745 54%,#ecebe6 70%)}
-.badge-top,.badge-name,.badge-job,.barcode,.photo,.year,.reverse-title,.reverse-body{position:absolute;left:6%;width:88%}
+.badge-top,.badge-name,.badge-job,.barcode,.photo,.year{position:absolute;left:6%;width:88%}
 .badge-top,.badge-job{font-size:3.84em;letter-spacing:.005em;line-height:1.15;font-weight:620}
 .badge-top{top:11.1%;display:flex;justify-content:space-between}
 .photo{top:17.3%;height:51.5%;overflow:hidden;border-radius:2em;background:#bfbbb3}
@@ -109,10 +110,8 @@ h1>span{display:block;width:fit-content;padding:0 .06em .055em .04em;margin:0 -.
 .badge-job{top:79.3%;white-space:nowrap}
 .sticker{position:absolute;top:56%;right:2%;width:27.5%;transform:rotate(18deg);filter:drop-shadow(.2em .5em .59em #211a144d)}
 .barcode{width:67%;height:8%;bottom:4.2%;background:repeating-linear-gradient(90deg,currentColor 0 1em,transparent 1em 1.6em,currentColor 1.6em 2.2em,transparent 2.2em 3.2em,currentColor 3.2em 5em,transparent 5em 6em,currentColor 6em 6.45em,transparent 6.45em 7.7em,currentColor 7.7em 8.9em,transparent 8.9em 9.55em)}
-.year{bottom:4%;font-weight:820;font-size:10.7em;text-align:right;letter-spacing:-.07em;line-height:1.12}
+.year{left:76%;width:18%;bottom:4%;font-weight:820;font-size:10.7em;text-align:right;letter-spacing:-.07em;line-height:1.12}
 .reverse{transform:rotateY(180deg) translateZ(.16em);background:linear-gradient(125deg,#ff8438,#ff5d17)}
-.reverse-title{top:22%;font-size:23em;font-weight:790;line-height:.88;letter-spacing:-.076em}
-.reverse-body{top:59%;font-size:8.8em;font-weight:600;letter-spacing:-.05em;line-height:1.03}
 .cue{position:absolute;top:113%;right:81%;transform:rotate(-10deg);white-space:nowrap;font:600 12em/1 Caveat,cursive;color:var(--ink)}
 .cue svg{width:3.2em;height:1.82em;position:absolute;right:-1.92em;bottom:.5em;transform:rotate(-10deg)}
 
@@ -146,7 +145,7 @@ h1>span{display:block;width:fit-content;padding:0 .06em .055em .04em;margin:0 -.
 .award h3{padding-right:10%}
 .award a,#feedback a{text-decoration:underline;text-underline-offset:4px;color:var(--ink)}
 .certs h3{margin-block:4em 2em;color:var(--sub)}
-.certs ul{display:grid;grid-template-columns:repeat(4,1fr);gap:30px}
+.certs ul{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(18px,2vw,30px)}
 .certs li{border-top:1px solid var(--hair);padding-top:1.45em}
 .certs strong{display:block;font-size:clamp(19px,1.65vw,26px);font-weight:580;letter-spacing:-.03em;margin:.65em 0 .25em}
 #contact{border-top:1px solid var(--hair);margin-top:3vw}
@@ -170,6 +169,7 @@ footer small,footer>div{color:var(--sub);font-size:13px}
 footer>div a:hover{color:var(--ink)}
 footer .rv{font-size:36px}
 
+@media(max-width:1140px){.certs ul{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:1000px){
   :root{--header:70px}
   .wrap{width:90%}
@@ -177,7 +177,7 @@ footer .rv{font-size:36px}
   .controls{gap:6px}
   .pill{font-size:15px;min-height:50px;padding:0 20px}
   .cue{right:70%;font-size:13em}
-  .certs ul{grid-template-columns:repeat(2,1fr)}
+
   .stage{min-height:clamp(675px,92svh,920px)}
   .studio{--card:24vw}
 }
@@ -209,9 +209,9 @@ footer .rv{font-size:36px}
   .cue{top:68%;right:102%;font-size:14.2em;transform:rotate(-13deg);text-shadow:0 1px 5px var(--bg)}
   .cue svg{right:1.25em;bottom:1.1em;filter:drop-shadow(0 1px 3px var(--bg))}
   .greeting{font-size:clamp(10px,2.7vw,14px);gap:11px}
-  h1{font-size:min(15.65vw,102px);margin-top:.26em;margin-bottom:.26em}
+  h1{font-size:min(15.3vw,100px);margin-top:.26em;margin-bottom:.26em}
   .job{font-size:clamp(18px,4.9vw,29px)}
-  .pitch{font-size:clamp(15.5px,3.84vw,21px);max-width:28em}
+  .pitch{text-wrap:balance;font-size:clamp(15.5px,3.84vw,21px);max-width:28em}
   .actions{gap:10px;margin-top:24px}
   .actions .swarm{padding:0 16px;gap:5px}
   .swarm svg{width:31px}
@@ -229,7 +229,7 @@ footer .rv{font-size:36px}
   .award{grid-template-columns:36px 1fr;gap:12px 0}
   .award p{grid-column:2}
   .award h3{padding-right:0}
-  .certs ul{gap:30px 22px}
+  .certs ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 22px}
   .certs li{padding-top:20px}
   .certs p{font-size:15px}
   .connect h2{font-size:13vw}

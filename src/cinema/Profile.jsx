@@ -15,6 +15,7 @@ const achievements = [
   ['05','Teaching AI agents','I ran six hands-on sessions over two days at BGS College.','BGS_College_Hands_On_Lab']
 ]
 const certifications = [
+  ['Anthropic','Claude certification'],
   ['Adobe','Certified Professional · AEM Sites Developer','90%'],
   ['AWS','Certified Cloud Practitioner'],
   ['IBM','Generative & Agentic AI Foundation'],
@@ -29,7 +30,7 @@ export default function Profile(){
       <Heading title="About me" n={3}/>
       <div className="story">
         <div className="bio" data-build="">
-          <p>I’m Rahul, a software engineer based in Bengaluru.</p>
+          <p>I’m Naga Sai Rahul Vudumula, a software engineer based in Bengaluru.</p>
           <p>I like building tools that give people time back. At IBM, that means taking hours out of component setup. Outside work, I built PulseBLR to make it easier to find tech meetups in my city.</p>
           <a className="pill" href={contact.resume} target="_blank" rel="noreferrer">View résumé <span aria-hidden="true">↗</span></a>
         </div>

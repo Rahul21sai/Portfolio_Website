@@ -2,38 +2,38 @@
 // Times are in milliseconds from the first painted frame.
 const tracks = [
   [
-    ['.mast','rule',350,1000],
-    ['.controls','box',1120,1570],
-    ['.footline','line',2640,3370]
+    ['.mast','rule',520,1290],
+    ['.controls','box',1480,1950],
+    ['.footline','line',2830,3580],
+    ['.footline .social','row',3810,4240]
   ],[
-    ['.mast .rv','box',510,910],
-    ['.hero .greeting','type',1240,1770],
-    ['.hero .job','type',2220,2930],
-    ['.city','type',3420,3900]
+    ['.mast .rv','box',620,1030],
+    ['.hero .greeting','type',1330,1900],
+    ['.hero .job','type',2350,3120],
+    ['.city','type',3570,4050]
   ],[
-    ['.film','art',480,1850],
-    ['.hero .pitch','type',2350,3560]
+    ['.film','art',630,1890],
+    ['.hero .pitch','type',2410,3960]
   ],[
-    ['.mast nav','row',720,1410],
-    ['.hero .strap','strap',1640,2040],
-    ['.hero .clasp','box',2080,2420],
-    ['.hero .cue','pen',3110,3660]
+    ['.mast nav','row',780,1400],
+    ['.hero .strap','strap',1710,2130],
+    ['.hero .clasp','box',2220,2530],
+    ['.hero .cue','pen',3100,3670]
   ],[
-    ['.hero h1>span:first-child','type',860,1610],
-    ['.hero .badgeframe','card',1960,2670],
-    ['.hero .badge-name','row',2780,3150],
-    ['.hero .badge-job','row',3200,3470]
+    ['.hero h1>span:first-child','type',920,1820],
+    ['.hero .badgeframe','card',2280,2930],
+    ['.hero .badge-name','row',3200,3590],
+    ['.hero .badge-job','row',3810,4150]
   ],[
-    ['.hero h1>span:last-child','type',1190,2160],
-    ['.hero .actions .solid','box',2810,3320]
+    ['.hero h1>span:last-child','type',1280,2250],
+    ['.hero .actions .solid','box',3020,3580]
   ],[
-    ['.hero .photo','card',2510,3160],
-    ['.hero .sticker','stamp',3190,3470],
-    ['.footline .social','row',3560,3970]
+    ['.hero .photo','card',2700,3370],
+    ['.hero .sticker','stamp',3510,3830]
   ],[
-    ['.hero .barcode','row',2740,3150],
-    ['.hero .year','box',3200,3440],
-    ['.hero .actions .swarm','box',3600,4010]
+    ['.hero .barcode','row',2920,3290],
+    ['.hero .year','box',3400,3610],
+    ['.hero .actions .swarm','box',4130,4510]
   ]
 ]
 
@@ -54,26 +54,28 @@ export function add(root,name){
   return el
 }
 
-// Use actual glyph bounds. No string replacements or layout shifts while typing.
-function characters(el,rect){
-  const positions=[]
+// Read each text run once. The pointer follows a continuous line and returns
+// along a short arc between rows, even when the copy wraps on a phone.
+function textLines(el,rect){
+  const lines=[]
   const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT)
   const range=document.createRange()
   let node
   while((node=walker.nextNode())){
-    if(node.parentElement.closest('svg'))continue
-    for(let i=0;i<node.length;i++){
-      range.setStart(node,i)
-      range.setEnd(node,i+1)
-      const a=range.getBoundingClientRect()
-      if(!a.width)continue
-      positions.push({x:a.right-rect.left,y:a.top-rect.top,h:a.height})
+    if(!node.length||node.parentElement.closest('svg'))continue
+    range.selectNodeContents(node)
+    for(const box of range.getClientRects()){
+      if(!box.width||!box.height)continue
+      const cy=(box.top+box.bottom)/2-rect.top
+      const last=lines.at(-1)
+      if(last&&Math.abs(last.cy-cy)<box.height*.5){
+        last.w=Math.max(last.w,box.right-rect.left)
+      }else lines.push({cy,w:box.right-rect.left})
     }
   }
-  if(!positions.length)return []
-  const star=el.querySelector('.aster')
-  if(star)positions.push({...positions.at(-1),x:rect.width})
-  return positions
+  if(lines.length<2)return [{top:0,h:rect.height,w:rect.width}]
+  const h=rect.height/lines.length
+  return lines.map(({w},i)=>({top:i*h,h,w:Math.min(rect.width,w+2)}))
 }
 
 function measure(el,kind,begin,end){
@@ -85,16 +87,16 @@ function measure(el,kind,begin,end){
   const c=Math.cos(rotation), s=Math.sin(rotation)
   const w=rotation?el.offsetWidth:rect.width,h=rotation?el.offsetHeight:rect.height
   const x=rect.x+(rect.width-w*c+h*s)/2,y=rect.y+(rect.height-h*c-w*s)/2
-  const chars=kind==='type'?characters(el,rect):[]
+  const rows=kind==='type'?textLines(el,rect):null
   const strapTop=kind==='strap'?Math.max(0,(-y-w*s/2)/c):0
   const at=(u,v)=>[x+c*u-s*v,y+s*u+c*v]
-  const task={el,kind,begin,end,at,rotation,w,h,chars,strapTop,old:el.style.clipPath}
+  const task={el,kind,begin,end,at,rotation,w,h,rows,strapTop,old:el.style.clipPath}
   task.from=kind==='art'?at(w,0):kind==='strap'?at(w/2,strapTop):
     kind==='rule'?at(0,h):kind==='stamp'?at(w/2,h/2):
-    kind==='type'||kind==='row'?at(0,h/2):at(0,0)
+    rows?at(0,rows[0].h*.8):kind==='row'||kind==='pen'?at(0,h/2):at(0,0)
   task.to=kind==='art'?at(0,h):kind==='strap'?at(w/2,h):
     kind==='line'?at(w,0):kind==='stamp'?at(w/2,h/2):
-    kind==='type'||kind==='row'||kind==='pen'?at(w,h/2):at(w,h)
+    rows?at(rows.at(-1).w,h-rows.at(-1).h*.2):kind==='row'||kind==='pen'?at(w,h/2):at(w,h)
   return task
 }
 
@@ -103,11 +105,14 @@ function guide(t,layer,color){
   if(kind==='type'){
     t.caret=add(layer,'rv-caret')
     t.caret.style.background=color
+    t.caret.style.height=t.rows[0].h*.82+'px'
   }
   if(!['art','box','card','type','row'].includes(kind))return
   if(kind==='type'&&!t.el.closest('h1'))return
   const border=t.box=add(layer,'rv-selection')
   border.style.color=color
+  border.style.width=t.w+'px'
+  border.style.height=t.h+'px'
   border.style.transform=move(...t.at(0,0))+' rotate('+t.rotation+'rad)'
   for(const x of [0,100])for(const y of [0,100]){
     const k=add(border,'rv-knob')
@@ -116,6 +121,7 @@ function guide(t,layer,color){
   if(t.el.matches('.badgeframe,h1>span:last-child')){
     t.label=add(border,'rv-dim below')
     t.label.style.background=color
+    t.label.textContent=Math.round(t.w)+' × '+Math.round(t.h)
   }
 }
 const hidden='inset(0 100% 100% 0)'
@@ -156,26 +162,45 @@ export function release(run){
 }
 
 function type(t,progress){
-  const {chars,w,h}=t
-  const idx=Math.floor(progress*chars.length)
-  const a=chars[Math.max(idx-1,0)]
-  const x=idx?Math.min(w,a.x+1):0
-  const y=Math.max(0,a.y)
-  const bottom=Math.min(h,y+a.h)
-  // Lines above the caret stay visible, including on a narrow phone.
-  const top=Math.max(0,y-1)
-  clip(t,'polygon(0 0,100% 0,100% '+top+'px,'+x+'px '+top+'px,'+x+'px '+bottom+'px,0 '+bottom+'px)')
-  t.caret.style.height=Math.min(a.h,h)*.88+'px'
-  t.caret.style.transform=move(...t.at(x,y+Math.min(a.h,h)*.06))
-  t.caret.style.opacity='1'
-  return [x,Math.min(h,y+a.h*.84)]
+  const n=t.rows.length
+  const i=Math.min(Math.floor(n*progress),n-1)
+  const row=t.rows[i], phase=n*progress-i
+  const turn=i<n-1 ? .76 : 1
+  const returning=phase>turn
+  const forward=ease(phase,0,turn)
+  const back=returning?ease(phase,turn,1):0
+  const x=row.w*forward*(1-back)
+  const y=row.top+row.h*back
+  if(n===1){
+    clip(t,'inset(-4% '+(100*(1-forward))+'% -4% -2%)')
+  }else{
+    const top=row.top+'px', bottom=(row.top+row.h)+'px'
+    const width=(returning?t.w:x)+'px'
+    clip(t,'polygon(0 0,100% 0,100% '+top+','+width+' '+top+','+width+' '+bottom+',0 '+bottom+')')
+  }
+  t.caret.style.transform=move(...t.at(x,y+row.h*.09))
+  t.caret.style.opacity=1-Math.sin(back*Math.PI)
+  return [x,y+row.h*(.8-.42*Math.sin(back*Math.PI))]
 }
+
+// Fixed-size overlays: scale the selection on its own layer. Keep handles
+// and dimension text hidden until the final few percent of each drag.
+function selection(t,x,y,p){
+  if(!t.box)return
+  const sx=t.kind==='art'?1-x/t.w:x/t.w
+  const sy=t.rows||t.kind==='row'?1:y/t.h
+  const origin=t.at(t.kind==='art'?x:0,0)
+  t.box.style.transform=move(...origin)+' rotate('+t.rotation+'rad) scale('+sx+','+sy+')'
+  t.box.style.opacity=ease(p,0,.13)
+  if(t.label)t.label.style.opacity=ease(p,.82,.99)
+}
+
 function draw(t,ms){
   const {w,h,kind}=t
   const p=ease(ms,t.begin,t.end)
   const linear=clamp((ms-t.begin)/(t.end-t.begin))
   let x=w*p,y=h*p
-  if(kind==='type'&&t.chars.length){
+  if(t.rows){
     ;[x,y]=type(t,linear)
   }else if(kind==='art'){
     x=w*(1-p);y=h*ease(linear,0,.86)
@@ -193,34 +218,19 @@ function draw(t,ms){
     y=h*(1-(1-p)**1.65)
     clip(t,'inset(0 '+(w-x)+'px '+(h-y)+'px 0)')
   }
-  if(t.box){
-    const bw=kind==='art'?w-x:x
-    const bh=kind==='type'||kind==='row'?h:y
-    if(kind==='art')t.box.style.transform=move(...t.at(x,0))
-    t.box.style.width=Math.max(0,bw)+'px'
-    t.box.style.height=bh+'px'
-    t.box.style.opacity=ease(p,0,.06)
-    if(t.label){
-      t.label.style.opacity=ease(bw,60,118)
-      t.label.textContent=Math.round(bw)+' × '+Math.round(bh)
-    }
-  }
+  selection(t,x,y,p)
   return t.at(x,y)
 }
 function finish(t,ms){
   if(!t.done){
     clip(t,t.old)
     if(t.caret)t.caret.style.opacity='0'
-    if(t.box){
-      t.box.style.width=t.w+'px'
-      t.box.style.height=t.h+'px'
-      if(t.label)t.label.textContent=Math.round(t.w)+' × '+Math.round(t.h)
-    }
+    selection(t,t.kind==='art'?0:t.w,t.h,1)
     t.done=true
   }
   if(t.box&&!t.faded){
-    t.box.style.opacity=1-ease(ms,t.end+70,t.end+330)
-    t.faded=ms>t.end+330
+    t.box.style.opacity=1-ease(ms,t.end+40,t.end+320)
+    t.faded=ms>t.end+320
   }
 }
 export function position(run,actor,ms){
@@ -236,11 +246,11 @@ export function position(run,actor,ms){
     const vertical=index===6
     const progress=ease(ms,260,vertical?840:1010)
     const endX=vertical?run.anchor.left:run.anchor.right
-    const endY=vertical?run.anchor.bottom:run.anchor.top
+    const endY=vertical?run.anchor.bottom+16:run.anchor.top
     const x=mix(from[0],endX,progress)
     const y=mix(from[1],endY,progress)
-    if(vertical)run.left.style.left=x+'px'
-    else run.top.style.top=y+'px'
+    if(vertical)run.left.style.transform=move(x,0)
+    else run.top.style.transform=move(0,y)
     if(progress<1)return [x,y]
     from=[x,y]
     freeAt=1020
@@ -256,11 +266,11 @@ export function position(run,actor,ms){
     // Long gaps leave this cursor parked briefly, then arc to the next job.
     const length=job.begin-freeAt
     const travel=ease(ms,Math.max(freeAt,job.begin-720),job.begin)
-    const arc=(index%2?1:-1)*Math.sin(travel*Math.PI)*Math.min(length*.09,run.small?31:76)
+    const arc=(index%2?1:-1)*Math.sin(travel*Math.PI)*Math.min(length*.06,run.small?25:56)
     return [mix(from[0],job.from[0],travel)+arc,mix(from[1],job.from[1],travel)-Math.abs(arc)*.7]
   }
-  const gather=ease(ms,Math.max(3570,freeAt),4270+index*27)
-  const theta=angle+ease(ms,3700,4740)*2.72
-  const r=(run.small?28:45)*(1-ease(ms,4410,4770))
+  const gather=ease(ms,Math.max(3730,freeAt),4830+index*26)
+  const theta=angle+ease(ms,3800,5170)*2.17
+  const r=(run.small?28:45)*(1-ease(ms,4650,5200))
   return [mix(from[0],run.mx+Math.cos(theta)*r,gather),mix(from[1],run.my+Math.sin(theta)*r,gather)]
 }
