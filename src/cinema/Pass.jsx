@@ -1,4 +1,6 @@
 import React, {useRef, useState, useEffect} from 'react'
+import githubQR from './github-qr.svg'
+import './Pass.css'
 
 function Sticker() {
   const points = Array.from({length: 168}, (_,i) => {
@@ -83,7 +85,8 @@ export default function Pass(){
       <div className="hang" ref={swing}>
         <div className="strap" aria-hidden="true"><span>RV ✳ AI + SDE ✳ RV</span></div>
         <div className="badgeframe" data-swarm="image">
-          <button type="button" className="pass" aria-label="Flip Rahul’s developer pass" aria-pressed={flipped}
+          <button type="button" className="pass" aria-label="Flip Naga Sai Rahul Vudumula’s developer pass" aria-pressed={flipped}
+            aria-description={flipped?'Scan the QR code to visit github.com/Rahul21sai.':'The reverse has a QR code for my GitHub profile.'}
             onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up}
             onKeyDown={e=>{if(e.key==='Escape')flip(false)}}
             onClick={e=>{if(!e.detail || !moved.current) flip(v=>!v)}}>
@@ -93,16 +96,19 @@ export default function Pass(){
                 <img src="https://avatars.githubusercontent.com/u/110412514?v=4&s=460" alt="" referrerPolicy="no-referrer" fetchpriority="high" draggable="false" onError={e=>{e.currentTarget.hidden=true}}/>
               </span>
               <Sticker/>
-              <span className="badge-name">Rahul Vudumula</span>
+              <span className="badge-name">Naga Sai Rahul Vudumula</span>
               <span className="badge-job">AI &amp; software engineering</span>
               <span className="barcode"/><span className="year">’26</span>
             </span>
             <span className="face reverse">
-              <span className="badge-top"><span>Project 02</span>Finance agent</span>
-              <span className="reverse-title">Buy or<br/>Wait?</span>
-              <span className="reverse-body">Python calculates.<br/>AI explains.</span>
-              <span className="badge-job">987 tests · 250 scenarios</span>
-              <span className="barcode"/><span className="year">rv.</span>
+              <span className="badge-top"><span>Scan to explore</span>RV / 26</span>
+              <img className="profile-qr" src={githubQR} draggable="false" alt="QR code for github.com/Rahul21sai"/>
+              <span className="profile-strip">
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2.7" aria-hidden="true">
+                  <path d="M10 9 3 16l7 7m12-14 7 7-7 7M19 4l-6 24"/>
+                </svg>
+                <span><strong>GitHub</strong><span>@Rahul21sai</span></span>
+              </span>
             </span>
           </button>
         </div>

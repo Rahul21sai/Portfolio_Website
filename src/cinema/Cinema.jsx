@@ -3,7 +3,8 @@ import {useTheme} from '../theme/themeContext'
 import {contact, policies} from '../data/profile'
 import './Cinema.css'
 import Pass from './Pass'
-import film from './film'
+import filmDay from './film-light.webp'
+import filmNight from './film-dark.webp'
 import startSwarm from './swarm'
 import Projects from './Projects'
 import Skills from './Skills'
@@ -15,7 +16,7 @@ export function Arrow({dir='out'}) {
   </svg>
 }
 function Logo() {
-  return <a className="rv" href="#hero" aria-label="Rahul Vudumula, back to top">rv<span>.</span></a>
+  return <a className="rv" href="#hero" aria-label="Naga Sai Rahul Vudumula, back to top">rv<span>.</span></a>
 }
 const links=[['Work','#work'],['Skills','#skills'],['About','#about'],['Highlights','#recognition']]
 function Header(){
@@ -69,18 +70,18 @@ export function Social(){
 function Hero(){
   const {resolvedTheme}=useTheme()
   return <section id="hero" className="hero">
-    <img className="film" alt="" src={film(resolvedTheme==='light')}/>
+    <img className="film" alt="" fetchpriority="high" decoding="async" src={resolvedTheme==='light'?filmDay:filmNight}/>
     <div className="wrap stage">
       <div className="intro">
         <div className="greeting mono" data-swarm="box"><i/>Open to AI &amp; SDE roles</div>
-        <h1 aria-label="Rahul Vudumula">
-          <span data-swarm="text">Rahul<svg className="aster" aria-hidden="true" viewBox="0 0 48 48">
+        <h1 aria-label="Naga Sai Rahul Vudumula">
+          <span data-swarm="text">Naga Sai Rahul<svg className="aster" aria-hidden="true" viewBox="0 0 48 48">
             {Array.from({length:7},(_,i)=><path key={i} d="M24 1v46" stroke="currentColor" strokeWidth="5.8" transform={'rotate('+i*180/7+' 24 24)'}/>)}
           </svg></span>
           <span data-swarm="text">Vudumula</span>
         </h1>
         <p className="job" data-swarm="text">Application Developer at <strong>IBM</strong></p>
-        <p className="pitch" data-swarm="text">I build full-stack AEM components for IBM.com and AI tools that help developers ship faster.</p>
+        <p className="pitch" data-swarm="text">I’m interested in building AI solutions that help developers write and test code.</p>
         <div className="actions">
           <a className="pill solid" data-swarm="box" href="#work">View work <Arrow dir="down"/></a>
           <button className="pill swarm" type="button" data-play-swarm="" data-swarm="box">
