@@ -2,6 +2,7 @@ import {preview} from 'vite'
 import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
 import {existsSync, readFileSync} from 'node:fs'
+import {claudeBadges} from '../src/data/claudeBadges.js'
 const port=4173
 const server=await preview({preview:{host:'127.0.0.1',port,strictPort:true}})
 const base='http://127.0.0.1:'+port+'/'
@@ -57,7 +58,13 @@ async function check(width,height){
   assert.deepEqual(await page.locator('h1 > span').allTextContents(),['Naga Sai Rahul','Vudumula'])
   assert.equal(await page.locator('.badge-name').textContent(),'Naga Sai Rahul Vudumula')
   assert.match(await page.locator('.pitch').textContent(),/building AI solutions/)
-  assert.match(await page.locator('.certs').textContent(),/Claude/i)
+  assert.equal(await page.locator('#certifications .credential').count(),3)
+  for(const {title,url,expires} of claudeBadges){
+    const badge=page.locator('#certifications .credential[href="'+url+'"]')
+    assert.equal(await badge.locator('strong').textContent(),title)
+    assert.equal(await badge.locator('time').getAttribute('datetime'),expires)
+    await badge.locator('img').evaluate(img=>{img.loading='eager';return img.decode()})
+  }
   await page.locator('.profile-qr').evaluate(img=>img.decode())
   const pass=page.locator('.pass')
   for(const theme of ['dark','light']){
@@ -166,6 +173,7 @@ try{
   assert.deepEqual(errors,[])
   const pdf=readFileSync('dist/resume.pdf','latin1')
   assert(pdf.startsWith('%PDF-')&&pdf.includes('Vudumula'))
+  for(const {title,url} of claudeBadges)assert(pdf.includes(title)&&pdf.includes(url),title)
 }finally{
   await browser?.close()
   await new Promise(resolve=>server.httpServer.close(resolve))

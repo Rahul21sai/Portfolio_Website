@@ -1,5 +1,6 @@
 // Run after vite build. Public resume only, independent of any private uploads.
 import { writeFileSync } from 'node:fs'
+import { claudeBadges } from '../src/data/claudeBadges.js'
 
 const name = 'Naga Sai Rahul Vudumula'
 const email = 'nagasairahulvudumula@gmail.com'
@@ -66,10 +67,10 @@ function rule(from, to, top, color, weight) {
 
 let cursor = 0
 function section(label) {
-  cursor += 17
+  cursor += 13
   const end = text(left, cursor, label.toUpperCase(), 10.2, true, accent)
   rule(end + 12, right, cursor - 3.5, hair, 0.65)
-  cursor += 20
+  cursor += 17
 }
 
 function heading(title, meta, url) {
@@ -149,7 +150,14 @@ paragraph('Placed 6th at Google PromptWars for WanderlustAI.', true)
 paragraph('Best Paper Award, International Conference on Expert Clouds and Applications (ICOECA 2024).', true)
 
 section('Certifications and training')
-paragraph('Anthropic - Claude certification')
+for (const badge of claudeBadges) {
+  const end = text(left, cursor, badge.title, 10.3, false, accent, badge.url)
+  const note = badge.issuer + '    /    Expires ' + badge.expiryLabel
+  const start = right - measure(note, 9.5)
+  if (start < end + 10) throw new Error('Credential overlaps date')
+  text(start, cursor, note, 9.5, false, sub)
+  cursor += 15
+}
 paragraph('Adobe Certified Professional - AEM Sites Developer (90%)    /    AWS Certified Cloud Practitioner')
 paragraph('IBM Generative & Agentic AI Foundation    /    IBM Enterprise Design Thinking Practitioner')
 

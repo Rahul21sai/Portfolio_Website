@@ -1,5 +1,7 @@
 import React from 'react'
 import { contact } from '../data/profile'
+import { claudeBadges } from '../data/claudeBadges.js'
+import './Badges.css'
 
 const experience = [
   ['Nov 2025 – Present','IBM','Application Developer','On the IBM.com platform team, I build reusable Adobe Experience Manager components with Java, OSGi, Sling and HTL. I work on accessibility and layout stability, and build AI tools for component setup and testing.'],
@@ -15,7 +17,6 @@ const achievements = [
   ['05','Teaching AI agents','I ran six hands-on sessions over two days at BGS College.','BGS_College_Hands_On_Lab']
 ]
 const certifications = [
-  ['Anthropic','Claude certification'],
   ['Adobe','Certified Professional · AEM Sites Developer','90%'],
   ['AWS','Certified Cloud Practitioner'],
   ['IBM','Generative & Agentic AI Foundation'],
@@ -51,9 +52,26 @@ export default function Profile(){
           <p>{desc} {repo && <a href={contact.github+'/'+repo} target="_blank" rel="noreferrer">Workshop materials ↗</a>}</p>
         </div>
       )}
-      <div className="certs">
+      <div className="certs" id="certifications">
         <h3 className="mono" data-build="">Certifications</h3>
-        <ul>{certifications.map(([org,title,score])=>
+        <ul className="claude-badges" aria-label="Anthropic certifications">
+          {claudeBadges.map(({title, issuer, image, url, expires, expiryLabel})=>
+            <li key={url} data-build="">
+              <a className="credential" href={url} target="_blank" rel="noreferrer">
+                <img src={image} alt="" width="120" height="120" loading="lazy" decoding="async"/>
+                <span className="issuer mono">{issuer}</span>
+                <strong>{title}</strong>
+                <span className="expiry">Expires <time dateTime={expires}>{expiryLabel}</time></span>
+                <span className="verify">View on Credly
+                  <svg viewBox="0 0 24 24" className="ic out" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                    <path d="M4 20 20 4M4 4h16v16"/>
+                  </svg>
+                </span>
+              </a>
+            </li>
+          )}
+        </ul>
+        <ul className="other-certs">{certifications.map(([org,title,score])=>
           <li key={title} data-build="">
             <svg viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true"><path d="m16 2 4 3 5 .5 1.5 5 3.5 5-3.5 5-1.5 5-5 .5-4 4-4-4-5-.5-1.5-5-3.5-5 3.5-5 1.5-5 5-.5Z"/><path d="m10 16 4 4 8-9"/></svg>
             <strong>{org}{score?' · '+score:''}</strong>
