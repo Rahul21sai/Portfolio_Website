@@ -1,3 +1,4 @@
+import {claudeBadges} from '../src/data/claudeBadges.js'
 import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
 const url='https://portfolio-website-rosy-nu.vercel.app/'
@@ -54,7 +55,22 @@ try{
   assert.equal(pdf.status(),200)
   const resume=(await pdf.body()).toString('latin1')
   assert(resume.includes('Naga Sai Rahul Vudumula'))
-  assert(resume.includes('Claude certification'))
+  await page.goto(url+'#certifications',{waitUntil:'load'})
+  await page.reload({waitUntil:'load'})
+  await page.locator('#certifications').waitFor()
+  await page.evaluate(()=>document.fonts.ready)
+  await page.waitForTimeout(1300)
+  const gap=await page.evaluate(()=>document.getElementById('certifications').getBoundingClientRect().top-document.querySelector('.mast').getBoundingClientRect().bottom)
+  assert(gap>10 && gap<60,'Certifications anchor clearance '+gap)
+  assert.equal(await page.locator('#certifications .credential').count(),3)
+  for(const {title,url:href,expires} of claudeBadges){
+    assert(resume.includes(title)&&resume.includes(href),title)
+    const link=page.locator('#certifications .credential[href="'+href+'"]')
+    assert.equal(await link.locator('strong').textContent(),title)
+    assert.equal(await link.locator('time').getAttribute('datetime'),expires)
+    await link.locator('img').evaluate(i=>i.decode())
+  }
+  console.log('PASS certifications link, all three Claude badges, dates, graphics and public resume URLs')
   for(const path of ['license.txt','third-party-licenses.txt','coding-standards.html']){
     const file=await page.request.get(url+path)
     assert.equal(file.status(),200,path)

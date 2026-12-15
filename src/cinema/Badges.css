@@ -1,5 +1,6 @@
 .certs {
   margin-top: clamp(48px, 5vw, 84px);
+  scroll-margin-top: clamp(24px, 3vw, 40px);
 }
 
 .claude-badges {
