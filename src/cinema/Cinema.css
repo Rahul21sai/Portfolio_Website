@@ -145,9 +145,9 @@ h1>span{display:block;white-space:nowrap;width:fit-content;padding:0 .06em .055e
 .award h3{padding-right:10%}
 .award a,#feedback a{text-decoration:underline;text-underline-offset:4px;color:var(--ink)}
 .certs h3{margin-block:4em 2em;color:var(--sub)}
-.certs ul{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(18px,2vw,30px)}
-.certs li{border-top:1px solid var(--hair);padding-top:1.45em}
-.certs strong{display:block;font-size:clamp(19px,1.65vw,26px);font-weight:580;letter-spacing:-.03em;margin:.65em 0 .25em}
+.other-certs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(18px,2vw,30px)}
+.other-certs li{border-top:1px solid var(--hair);padding-top:1.45em}
+.other-certs strong{display:block;font-size:clamp(19px,1.65vw,26px);font-weight:580;letter-spacing:-.03em;margin:.65em 0 .25em}
 #contact{border-top:1px solid var(--hair);margin-top:3vw}
 .connect h2{margin:.34em 0 .27em;font-size:clamp(48px,6.5vw,110px)}
 .mail{font-size:clamp(16px,1.5vw,24px);letter-spacing:-.032em;max-width:100%;overflow-wrap:anywhere}
@@ -169,7 +169,7 @@ footer small,footer>div{color:var(--sub);font-size:13px}
 footer>div a:hover{color:var(--ink)}
 footer .rv{font-size:36px}
 
-@media(max-width:1140px){.certs ul{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:1000px){.other-certs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:1000px){
   :root{--header:70px}
   .wrap{width:90%}
@@ -229,8 +229,8 @@ footer .rv{font-size:36px}
   .award{grid-template-columns:36px 1fr;gap:12px 0}
   .award p{grid-column:2}
   .award h3{padding-right:0}
-  .certs ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 22px}
-  .certs li{padding-top:20px}
+  .other-certs{grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 22px}
+  .other-certs li{padding-top:20px}
   .certs p{font-size:15px}
   .connect h2{font-size:13vw}
   .mail{font-size:clamp(16px,4.7vw,22px)}
@@ -252,7 +252,7 @@ footer .rv{font-size:36px}
   .footline .social{font-size:13px;gap:9px}
   .city .ic{display:none}
   .controls .pill{padding-inline:13px}
-  .certs ul{grid-template-columns:1fr}
+  .other-certs{grid-template-columns:1fr}
   .cue{font-size:13em;right:98%}
 }
 @media(prefers-reduced-motion:reduce){
